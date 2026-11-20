@@ -512,7 +512,12 @@ loot_archetype_t Loot_ArchetypeForItem(item_id_t item)
 {
 	for (int32_t i = 0; i < LOOT_ARCH_COUNT; i++)
 		if (loot_archs[i].base == item)
+		{
+			// q2rpg: before NG+ a map-placed ripper or disruptor stays a stock weapon, not alien loot
+			if (Loot_IsAlienArch(i) && game.loot_ngplus <= 0)
+				return LOOT_ARCH_COUNT;
 			return (loot_archetype_t)i;
+		}
 
 	return LOOT_ARCH_COUNT;
 }
@@ -669,7 +674,7 @@ loot_weapon_t Loot_Roll(loot_archetype_t archetype, loot_rarity_t rarity, uint32
 
 	if (rarity == LOOT_RARITY_MYTHIC)
 		G_FmtTo(gun.name, "{} {}", loot_mythic_names[rng() % q_countof(loot_mythic_names)], arch.name);
-	else if (rarity == LOOT_RARITY_LEGENDARY && rf(0.f, 1.f) < 0.30f)
+	else if (rarity == LOOT_RARITY_LEGENDARY && !Loot_IsAlienArch(archetype) && rf(0.f, 1.f) < 0.30f)
 		Unique_Make(gun);
 	else if (rarity == LOOT_RARITY_LEGENDARY)
 		G_FmtTo(gun.name, "{} {}", loot_legendary_names[rng() % q_countof(loot_legendary_names)], arch.name);
@@ -2159,17 +2164,23 @@ bool Loot_IsLootItem(const edict_t *item)
 	return item->loot.valid || item->loot_shield.valid || item->loot_grenade.valid || item->loot_classmod.valid || item->loot_relic.valid;
 }
 
+// rarity of whatever loot the item carries (gun, shield, grenade, class mod or relic)
+loot_rarity_t Loot_ItemRarity(const edict_t *item)
+{
+	if (item->loot_shield.valid)
+		return item->loot_shield.rarity;
+	if (item->loot_grenade.valid)
+		return item->loot_grenade.rarity;
+	if (item->loot_classmod.valid)
+		return item->loot_classmod.rarity;
+	if (item->loot_relic.valid)
+		return item->loot_relic.rarity;
+	return item->loot.rarity;
+}
+
 void Loot_ApplyVisuals(edict_t *item)
 {
-	loot_rarity_t rarity = item->loot.rarity;
-	if (item->loot_shield.valid)
-		rarity = item->loot_shield.rarity;
-	else if (item->loot_grenade.valid)
-		rarity = item->loot_grenade.rarity;
-	else if (item->loot_classmod.valid)
-		rarity = item->loot_classmod.rarity;
-	else if (item->loot_relic.valid)
-		rarity = item->loot_relic.rarity;
+	const loot_rarity_t rarity = Loot_ItemRarity(item);
 	// rarity shows as a beam so the shell doesn't hide the gun model
 	item->s.renderfx &= ~(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE);
 	item->s.effects &= ~EF_COLOR_SHELL;
@@ -2311,7 +2322,9 @@ static loot_weapon_t Loot_RollPlacedGun(const edict_t *self)
 {
 	const bool unique = self->sounds > 0;
 	loot_rarity_t rarity = unique ? LOOT_RARITY_LEGENDARY : Loot_PlacedRarity(self);
-	const loot_archetype_t arch = self->style >= 0 ? (loot_archetype_t)self->style : Loot_RollArchetype(rarity);
+	loot_archetype_t arch = self->style >= 0 ? (loot_archetype_t)self->style : Loot_RollArchetype(rarity);
+	if (unique && Loot_IsAlienArch(arch)) // q2rpg: alien tech has no uniques
+		arch = (loot_archetype_t)irandom(LOOT_ARCH_STOCK_COUNT);
 	rarity = std::max(rarity, loot_archs[arch].min_rarity);
 
 	loot_weapon_t gun = Loot_Roll(arch, rarity, (uint32_t)mt_rand());
@@ -4760,7 +4773,7 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 		// loot_unique <archetype 0-9> [2]: 2 = the second (NG+) unique
 		if (Loot_CheatCheck(ent))
 		{
-			const int32_t a = std::clamp(atoi(gi.argv(1)), 0, LOOT_ARCH_COUNT - 1);
+			const int32_t a = std::clamp(atoi(gi.argv(1)), 0, LOOT_ARCH_STOCK_COUNT - 1);
 			loot_weapon_t gun = Loot_Roll((loot_archetype_t)a, LOOT_RARITY_LEGENDARY, (uint32_t)mt_rand());
 			Unique_Make(gun, atoi(gi.argv(2)) == 2 ? 1 : 0);
 			Loot_SetLevel(gun, std::max(1, ent->client->pers.loot_level));

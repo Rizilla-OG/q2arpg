@@ -28,7 +28,8 @@ struct minimap_cell_t
 struct minimap_state_t
 {
 	char map_name[MAX_QPATH];
-	vec3_t origin; // grid corner (min x, min y) and lowest floor height (z)
+	char info_text[CS_MAX_STRING_LENGTH]; // the CONFIG_LOOT_MAP_INFO this state was sent with
+	vec3_t origin;                        // grid corner (min x, min y) and lowest floor height (z)
 	float cell_size;
 	std::array<minimap_cell_t, MINIMAP_SIZE * MINIMAP_SIZE> cells;
 	std::array<bool, MINIMAP_GRID_STRINGS> dirty;
@@ -65,8 +66,48 @@ static void Minimap_Grow(vec3_t &mins, vec3_t &maxs, const vec3_t &point)
 
 static void Minimap_SendInfo()
 {
-	gi.configstring(CONFIG_LOOT_MAP_INFO,
-	                G_Fmt("{} {} {} {}", (int32_t)minimap.origin[0], (int32_t)minimap.origin[1], (int32_t)minimap.cell_size, (int32_t)minimap.origin[2]).data());
+	G_FmtTo(minimap.info_text, "{} {} {} {}", (int32_t)minimap.origin[0], (int32_t)minimap.origin[1], (int32_t)minimap.cell_size, (int32_t)minimap.origin[2]);
+	gi.configstring(CONFIG_LOOT_MAP_INFO, minimap.info_text);
+}
+
+// A save brings back its own map info and grid configstrings: take them over so the server
+// probes and places markers on the grid the clients now draw, and exploration survives the load.
+static bool Minimap_AdoptSaved(const char *info)
+{
+	int32_t origin_x, origin_y, cell_size, origin_z;
+	if (sscanf(info, "%d %d %d %d", &origin_x, &origin_y, &cell_size, &origin_z) != 4 || cell_size <= 0)
+		return false;
+
+	Q_strlcpy(minimap.map_name, level.mapname, sizeof(minimap.map_name));
+	Q_strlcpy(minimap.info_text, info, sizeof(minimap.info_text));
+	minimap.origin = {(float)origin_x, (float)origin_y, (float)origin_z};
+	minimap.cell_size = (float)cell_size;
+	minimap.cells.fill({});
+	minimap.dirty.fill(false);
+	minimap.probe_cursor.fill(0);
+
+	for (int32_t index = 0; index < MINIMAP_GRID_STRINGS; index++)
+	{
+		const char *text = gi.get_configstring(CONFIG_LOOT_MAP_GRID + index);
+		const int32_t text_cells = std::min((int32_t)strlen(text) / 2, MINIMAP_CELLS_PER_STRING);
+		for (int32_t i = 0; i < text_cells; i++)
+		{
+			const int32_t cell_index = index * MINIMAP_CELLS_PER_STRING + i;
+			if (cell_index >= MINIMAP_SIZE * MINIMAP_SIZE)
+				break;
+			const int32_t packed = Minimap_DecodeDigit(text[i * 2]) * MINIMAP_BASE + Minimap_DecodeDigit(text[i * 2 + 1]);
+			if (packed <= 0)
+				continue;
+			minimap_cell_t &cell = minimap.cells[cell_index];
+			cell.known = true;
+			cell.height_step = (packed - 1) / 32;
+			cell.flags = (packed - 1) % 32;
+		}
+		// an old save's full-length string has no NUL: resend it trimmed
+		if ((int32_t)strlen(text) > MINIMAP_CELLS_PER_STRING * 2)
+			minimap.dirty[index] = true;
+	}
+	return true;
 }
 
 // Lays the grid over everything placed in the map (spawns, items, monsters, brush entities).
@@ -239,15 +280,7 @@ static int32_t Minimap_ItemType(const edict_t *item, const edict_t *player)
 
 	if (Loot_IsLootItem(item))
 	{
-		loot_rarity_t rarity = item->loot.rarity;
-		if (item->loot_shield.valid)
-			rarity = item->loot_shield.rarity;
-		else if (item->loot_grenade.valid)
-			rarity = item->loot_grenade.rarity;
-		else if (item->loot_classmod.valid)
-			rarity = item->loot_classmod.rarity;
-		else if (item->loot_relic.valid)
-			rarity = item->loot_relic.rarity;
+		const loot_rarity_t rarity = Loot_ItemRarity(item);
 		if ((int32_t)rarity < player->client->pers.loot_filter) // follows the loot filter (L)
 			return -1;
 		return MINIMAP_ITEM_LOOT + std::clamp((int32_t)rarity, 0, 5);
@@ -325,12 +358,22 @@ void Minimap_Frame(edict_t *player)
 	if (deathmatch->integer || !player->client)
 		return;
 
-	if (strcmp(minimap.map_name, level.mapname))
-		Minimap_Reset();
-	else if (!*gi.get_configstring(CONFIG_LOOT_MAP_INFO))
+	const char *info = gi.get_configstring(CONFIG_LOOT_MAP_INFO);
+	const bool new_map = strcmp(minimap.map_name, level.mapname) != 0;
+	if (*info && (new_map || strcmp(info, minimap.info_text)))
 	{
-		// same map loaded again (death reload, save load): the engine cleared the configstrings;
-		// keep what was explored and resend it all
+		// a save load: its configstrings hold the grid the clients have now
+		if (!Minimap_AdoptSaved(info))
+			Minimap_Reset();
+		for (auto other : active_players())
+			other->client->loot_map_items_cache[0] = '\0';
+	}
+	else if (new_map)
+		Minimap_Reset();
+	else if (!*info)
+	{
+		// same map loaded again without its configstrings (death reload): keep what was explored
+		// and resend it all
 		Minimap_SendInfo();
 		minimap.dirty.fill(true);
 		for (auto other : active_players())

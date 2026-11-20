@@ -111,7 +111,7 @@ static void Challenge_GiveReward(edict_t *ent, const challenge_def_t &def)
 			break;
 		case RW_SECOND_UNIQUE:
 		{
-			loot_weapon_t gun = Loot_Roll((loot_archetype_t)irandom(Loot_DropArchCount()), LOOT_RARITY_LEGENDARY, seed);
+			loot_weapon_t gun = Loot_Roll((loot_archetype_t)irandom(LOOT_ARCH_STOCK_COUNT), LOOT_RARITY_LEGENDARY, seed);
 			Unique_Make(gun, 1);
 			Loot_SetLevel(gun, level);
 			Loot_SpawnDrop(ent, gun, true);

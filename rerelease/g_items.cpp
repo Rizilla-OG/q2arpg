@@ -1289,6 +1289,10 @@ be on an entity that hasn't spawned yet.
 */
 void SpawnItem(edict_t *ent, gitem_t *item)
 {
+	// q2rpg: the Disruptor (Tracker) fires slugs, so map-placed disruptor rounds become slugs
+	if (!deathmatch->integer && item->id == IT_AMMO_ROUNDS)
+		item = GetItemByIndex(IT_AMMO_SLUGS);
+
 	// [Sam-KEX]
 	// Paril: allow all keys to be trigger_spawn'd (N64 uses this
 	// a few different times)
@@ -2405,7 +2409,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* pickup_name */  "$item_disruptor",
 		/* pickup_name_definite */ "$item_disruptor_def",
 		/* quantity */ 1,
-		/* ammo */ IT_AMMO_SLUGS, // q2rpg: Tracker fires slugs; rounds never spawn in the stock campaign
+		/* ammo */ IT_AMMO_SLUGS, // q2rpg: Tracker fires slugs; placed rounds spawn as slugs
 		/* chain */ IT_WEAPON_BFG,
 		/* flags */ IF_WEAPON | IF_STAY_COOP,
 		/* vwep_model */ "#w_disrupt.md2",
@@ -2434,7 +2438,7 @@ model="models/weapons/g_launch/tris.md2"
 		/* pickup_name */  "$item_disintegrator",
 		/* pickup_name_definite */ "$item_disintegrator_def",
 		/* quantity */ 1,
-		/* ammo */ IT_AMMO_SLUGS, // q2rpg: Tracker fires slugs; rounds never spawn in the stock campaign
+		/* ammo */ IT_AMMO_SLUGS, // q2rpg: Tracker fires slugs; placed rounds spawn as slugs
 		/* chain */ IT_WEAPON_BFG,
 		/* flags */ IF_WEAPON | IF_STAY_COOP,
 		/* vwep_model */ "#w_bfg.md2",

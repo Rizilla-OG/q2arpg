@@ -2,6 +2,15 @@
 
 ## Unreleased (next update)
 
+### Fixed
+
+- Auras no longer leave a glowing copy of you standing where you died or at the end-of-level screen, and no longer show a frozen second copy for a moment after a co-op respawn or save load.
+- Legendary Rippers and Trackers no longer sometimes drop with no name. Challenge and placed unique rewards always pick a gun that has a unique.
+- The minimap now picks up the explored map from a save, and no longer draws walls and markers offset after loading an older save of the same map.
+- A ripper or disruptor placed on a map (Reckoning, Ground Zero or custom maps) stays a stock weapon before NG+, instead of turning into alien loot early.
+- Disruptor ammo placed on a map now spawns as slugs, so it feeds the Tracker.
+- The minimap HUD only re-reads the parts of the map that changed, instead of the whole grid every frame.
+
 ## 0.9.12
 
 ### Added

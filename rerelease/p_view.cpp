@@ -876,7 +876,10 @@ void G_SetClientEffects(edict_t *ent)
 	ent->s.alpha = 1.0;
 
 	if (ent->health <= 0 || level.intermissiontime)
+	{
+		Looks_ApplyAura(ent); // q2rpg: removes the aura copy while dead or at intermission
 		return;
+	}
 
 	if (ent->flags & FL_FLASHLIGHT)
 		ent->s.effects |= EF_FLASHLIGHT;

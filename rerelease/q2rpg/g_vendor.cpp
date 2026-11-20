@@ -640,19 +640,26 @@ static void Vendor_StashTake(edict_t *ent, loot_stash_slot_t &slot)
 		Relic_Give(ent, taken.relic);
 }
 
+// buys the next stash row, if there is one and the player can pay
+static void Vendor_BuyStashRow(edict_t *ent)
+{
+	const int32_t price = Vendor_StashBuyPrice(ent);
+	if (!price || !Vendor_Pay(ent, price))
+		return;
+	ent->client->pers.loot_stash_bought++;
+	gi.sound(ent, CHAN_ITEM, gi.soundindex("misc/secret.wav"), 1, ATTN_NORM, 0);
+	gi.Center_Print(ent, G_Fmt("Stash: {} slots", Vendor_StashOpenSlots(ent)).data());
+}
+
 static void Vendor_StashUse(edict_t *ent, int32_t n)
 {
 	const int32_t page = std::clamp(ent->client->loot_stash_page, 0, Vendor_StashPages(ent) - 1);
 	const int32_t index = page * LOOT_STASH_PAGE_SLOTS + n - 1;
 	if (n < 1 || n > LOOT_STASH_PAGE_SLOTS || index > Vendor_StashOpenSlots(ent) || ent->health <= 0)
 		return;
-	if (n >= 1 && n <= LOOT_STASH_PAGE_SLOTS && index == Vendor_StashOpenSlots(ent) && Vendor_StashBuyPrice(ent))
+	if (index == Vendor_StashOpenSlots(ent) && Vendor_StashBuyPrice(ent))
 	{
-		if (!Vendor_Pay(ent, Vendor_StashBuyPrice(ent)))
-			return;
-		ent->client->pers.loot_stash_bought++;
-		gi.sound(ent, CHAN_ITEM, gi.soundindex("misc/secret.wav"), 1, ATTN_NORM, 0);
-		gi.Center_Print(ent, G_Fmt("Stash: {} slots", Vendor_StashOpenSlots(ent)).data());
+		Vendor_BuyStashRow(ent);
 		return;
 	}
 	if (index >= Vendor_StashOpenSlots(ent))
@@ -1181,11 +1188,7 @@ static void Vendor_Buy(edict_t *ent, int32_t n)
 
 	if (cl->loot_shop_page == VENDOR_PAGE_WORKSHOP && n == 7 && Vendor_StashBuyPrice(ent))
 	{
-		if (!Vendor_Pay(ent, Vendor_StashBuyPrice(ent)))
-			return;
-		cl->pers.loot_stash_bought++;
-		gi.sound(ent, CHAN_ITEM, gi.soundindex("misc/secret.wav"), 1, ATTN_NORM, 0);
-		gi.Center_Print(ent, G_Fmt("Stash: {} slots", Vendor_StashOpenSlots(ent)).data());
+		Vendor_BuyStashRow(ent);
 		return;
 	}
 

@@ -12,7 +12,11 @@ struct grid_view_t
 {
 	bool valid;
 	float origin_x, origin_y, cell_size, z_min;
-	std::array<int32_t, MINIMAP_SIZE * MINIMAP_SIZE> cells; // packed, 0 = unexplored
+	std::array<int32_t, MINIMAP_SIZE * MINIMAP_SIZE> cells;               // packed, 0 = unexplored
+	int32_t explored_min_x = MINIMAP_SIZE, explored_min_y = MINIMAP_SIZE; // explored bounds in cells
+	int32_t explored_max_x = -1, explored_max_y = -1;                     // max_x -1 = nothing explored
+	// raw configstrings last decoded: a string is decoded again only when its text changes
+	std::array<std::array<char, CS_MAX_STRING_LENGTH>, MINIMAP_GRID_STRINGS> decoded_text;
 };
 
 grid_view_t grid;
@@ -67,19 +71,41 @@ bool ReadGrid()
 	grid.cell_size = (float)cell_size;
 	grid.z_min = (float)z_min;
 
-	grid.cells.fill(0);
+	bool changed = false;
 	for (int32_t index = 0; index < MINIMAP_GRID_STRINGS; index++)
 	{
 		const char *text = cgi.get_configstring(CONFIG_LOOT_MAP_GRID + index);
 		if (!text)
+			text = "";
+		std::array<char, CS_MAX_STRING_LENGTH> &cached = grid.decoded_text[index];
+		if (!strncmp(cached.data(), text, cached.size()))
 			continue;
-		for (int32_t i = 0; i < MINIMAP_CELLS_PER_STRING && text[i * 2] && text[i * 2 + 1]; i++)
+		Q_strlcpy(cached.data(), text, cached.size());
+		changed = true;
+
+		const int32_t first_cell = index * MINIMAP_CELLS_PER_STRING;
+		bool text_ended = false;
+		for (int32_t i = 0; i < MINIMAP_CELLS_PER_STRING && first_cell + i < MINIMAP_SIZE * MINIMAP_SIZE; i++)
 		{
-			const int32_t cell_index = index * MINIMAP_CELLS_PER_STRING + i;
-			if (cell_index >= MINIMAP_SIZE * MINIMAP_SIZE)
-				break;
-			grid.cells[cell_index] = Minimap_DecodeDigit(text[i * 2]) * MINIMAP_BASE + Minimap_DecodeDigit(text[i * 2 + 1]);
+			text_ended = text_ended || !text[i * 2] || !text[i * 2 + 1];
+			grid.cells[first_cell + i] = text_ended ? 0 : Minimap_DecodeDigit(text[i * 2]) * MINIMAP_BASE + Minimap_DecodeDigit(text[i * 2 + 1]);
 		}
+	}
+
+	// explored bounds, for the full map's zoom
+	if (changed)
+	{
+		grid.explored_min_x = grid.explored_min_y = MINIMAP_SIZE;
+		grid.explored_max_x = grid.explored_max_y = -1;
+		for (int32_t y = 0; y < MINIMAP_SIZE; y++)
+			for (int32_t x = 0; x < MINIMAP_SIZE; x++)
+				if (grid.cells[y * MINIMAP_SIZE + x])
+				{
+					grid.explored_min_x = std::min(grid.explored_min_x, x);
+					grid.explored_min_y = std::min(grid.explored_min_y, y);
+					grid.explored_max_x = std::max(grid.explored_max_x, x);
+					grid.explored_max_y = std::max(grid.explored_max_y, y);
+				}
 	}
 	return true;
 }
@@ -149,8 +175,8 @@ void EdgeLine(const panel_t &panel, float x0, float y0, float x1, float y1, cons
 void DrawCells(const panel_t &panel, float feet_z)
 {
 	const float cell_pixels = grid.cell_size * panel.pixels_per_unit;
-	for (int32_t y = 0; y < MINIMAP_SIZE; y++)
-		for (int32_t x = 0; x < MINIMAP_SIZE; x++)
+	for (int32_t y = grid.explored_min_y; y <= grid.explored_max_y; y++)
+		for (int32_t x = grid.explored_min_x; x <= grid.explored_max_x; x++)
 		{
 			const int32_t packed = CellAt(x, y);
 			if (!packed)
@@ -289,16 +315,7 @@ void CG_Loot_DrawMinimap(const player_state_t *ps, const vrect_t &hud_vrect, int
 		panel.left = (hud_vrect.x + hud_vrect.width * 0.5f) * scale - panel.size * 0.5f;
 		panel.top = (hud_vrect.y + hud_vrect.height * 0.5f) * scale - panel.size * 0.5f;
 		// zoom to the explored cells (plus a 2-cell margin) so a half-explored map fills the panel
-		int32_t min_x = MINIMAP_SIZE, min_y = MINIMAP_SIZE, max_x = -1, max_y = -1;
-		for (int32_t y = 0; y < MINIMAP_SIZE; y++)
-			for (int32_t x = 0; x < MINIMAP_SIZE; x++)
-				if (CellAt(x, y))
-				{
-					min_x = std::min(min_x, x);
-					min_y = std::min(min_y, y);
-					max_x = std::max(max_x, x);
-					max_y = std::max(max_y, y);
-				}
+		int32_t min_x = grid.explored_min_x, min_y = grid.explored_min_y, max_x = grid.explored_max_x, max_y = grid.explored_max_y;
 		if (max_x < 0) // nothing explored yet: the whole grid
 		{
 			min_x = min_y = 0;

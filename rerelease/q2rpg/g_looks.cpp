@@ -177,7 +177,7 @@ void Looks_ApplyAura(edict_t *ent)
 		ghost = cl->loot_aura_ghost = nullptr;
 
 	const int32_t index = cl->pers.loot_look_aura;
-	const bool wants_aura = ent->health > 0 && ent->s.modelindex == MODELINDEX_PLAYER && index > 0 && index < LOOKS_AURA_COUNT && Looks_AuraUnlocked(ent, index);
+	const bool wants_aura = ent->health > 0 && !level.intermissiontime && ent->s.modelindex == MODELINDEX_PLAYER && index > 0 && index < LOOKS_AURA_COUNT && Looks_AuraUnlocked(ent, index);
 	if (!wants_aura)
 	{
 		if (ghost)
@@ -190,6 +190,13 @@ void Looks_ApplyAura(edict_t *ent)
 	// a shell on the player itself would also cover their first-person gun
 	if (!ghost)
 	{
+		// a respawn or save load drops the pointer but not the old copy: free it now, not on its think
+		for (uint32_t i = game.maxclients + 1; i < globals.num_edicts; i++)
+		{
+			edict_t *stale = &g_edicts[i];
+			if (stale->inuse && stale->owner == ent && stale->classname && !strcmp(stale->classname, "loot_aura_ghost"))
+				G_FreeEdict(stale);
+		}
 		ghost = G_Spawn();
 		ghost->classname = "loot_aura_ghost";
 		ghost->owner = ent;
