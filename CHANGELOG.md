@@ -2,6 +2,8 @@
 
 ## Unreleased (next update)
 
+## 0.9.11
+
 ### Added
 
 - **Keys screen at the start of a new game.** When you start a new campaign, before the first fight, a screen lists every mod key with the key you have it bound to and the command behind it, so you can rebind it in the console (single player pauses while it is up). E closes it, and so does any other mod key, which then does its own job. Type `keys` in the console to see it again. Thanks to NeonKnightOA for the idea.
