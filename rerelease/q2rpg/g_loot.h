@@ -162,7 +162,6 @@ float Challenge_BadgeCashMult(edict_t *ent);
 float Challenge_BadgeXPMult(edict_t *ent);
 bool Challenge_Layout(edict_t *ent); // true if the challenges screen owns the layout this frame
 bool Challenge_ClientCommand(edict_t *ent, const char *cmd);
-void Keys_Init();
 bool Keys_Layout(edict_t *ent); // true if the keys screen owns the layout this frame
 bool Keys_ClientCommand(edict_t *ent, const char *cmd);
 bool Skill_ClientCommand(edict_t *ent, const char *cmd);

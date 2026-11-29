@@ -878,6 +878,7 @@ SAVE_STRUCT_START
 	FIELD_AUTO(loot_raid_map), // q2rpg
 	FIELD_AUTO(loot_raid_used_mask), // q2rpg
 	FIELD_AUTO(loot_raid_cleared_cycle), // q2rpg
+	FIELD_AUTO(loot_keys_shown),         // q2rpg
 	FIELD_AUTO(loot_arena_active), // q2rpg
 	FIELD_AUTO(loot_arena_map), // q2rpg
 	FIELD_AUTO(loot_arena_best), // q2rpg

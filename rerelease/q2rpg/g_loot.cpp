@@ -27,7 +27,6 @@ cvar_t *g_loot_death_spawn;
 
 void Loot_InitCvars()
 {
-	Keys_Init();
 	g_loot_droprate = gi.cvar("g_loot_droprate", "0.35", CVAR_NOFLAGS);
 	g_loot_rarity_bonus = gi.cvar("g_loot_rarity_bonus", "0", CVAR_NOFLAGS);
 	g_loot_debug = gi.cvar("g_loot_debug", "0", CVAR_NOFLAGS);

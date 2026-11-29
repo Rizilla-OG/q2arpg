@@ -1,15 +1,14 @@
-// q2rpg: the mod's keys screen. Opens by itself the first time anyone plays the mod (before
-// the first fight), and any time after with the "keys" console command. Key badges show the
-// player's own bound key (cg_gui.cpp resolves the default letter). Pauses single player.
-// Rebinding is console only (the engine doesn't pass raw keys to the mod). Closes on E, "keys", or any other mod key (which then does its own job).
+// q2rpg: the mod's keys screen. Opens by itself at the start of every new campaign (before
+// the first fight; not on save loads or NG+), and any time with the "keys" console command.
+// Key badges show the player's own bound key (cg_gui.cpp resolves the default letter).
+// Pauses single player. Rebinding is console only (the engine doesn't pass raw keys to the
+// mod). Closes on E, "keys", or any other mod key (which then does its own job).
 
 #include "../g_local.h"
 #include "g_gui.h"
 
 namespace
 {
-cvar_t *keys_seen_cvar; // g_loot_keys_seen, archived: 1 once the screen has opened by itself
-
 struct key_row_t
 {
 	const char *key; // default letter; the HUD draws the player's bound key instead
@@ -48,18 +47,13 @@ void Keys_SendScreen(edict_t *ent)
 }
 } // namespace
 
-void Keys_Init()
-{
-	keys_seen_cvar = gi.cvar("g_loot_keys_seen", "0", CVAR_ARCHIVE);
-}
-
 // true if the keys screen owns the layout this frame
 bool Keys_Layout(edict_t *ent)
 {
 	gclient_t *cl = ent->client;
 
-	// first time the mod is played: open for everyone in the game, once
-	if (keys_seen_cvar && !keys_seen_cvar->integer && level.time >= 1_sec)
+	// new campaign: open for everyone in the game, once (game.loot_keys_shown is saved)
+	if (!game.loot_keys_shown && level.time >= 1_sec)
 	{
 		for (auto player : active_players())
 			if (player->health > 0)
@@ -67,7 +61,7 @@ bool Keys_Layout(edict_t *ent)
 				player->client->loot_showkeys = true;
 				player->client->loot_keys_time = 0_ms;
 			}
-		gi.cvar_set("g_loot_keys_seen", "1");
+		game.loot_keys_shown = true;
 	}
 
 	if (!cl->loot_showkeys)
