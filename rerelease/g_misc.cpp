@@ -3,6 +3,7 @@
 // g_misc.c
 
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 /*QUAKED func_group (0 0 0) ?
 Used to group brushes together just for editor convenience.
@@ -204,6 +205,10 @@ edict_t *ThrowGib(edict_t *self, const char *gibname, int damage, gib_type_t typ
 		gib->nextthink = level.time + random_time(1_sec, 5_sec);
 	else
 		gib->nextthink = level.time + random_time(10_sec, 20_sec);
+
+	// q2rpg: on OpenTech2, a rigid body that tumbles and settles (heads and upright gibs land their own way)
+	if (!(type & (GIB_HEAD | GIB_UPRIGHT)))
+		OT2_MakeRigid(gib, (type & GIB_DEBRIS) ? 4.f : 3.f, 20.f, (type & GIB_METALLIC) ? 0.4f : 0.1f);
 
 	gi.linkentity(gib);
 

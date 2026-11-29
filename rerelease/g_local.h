@@ -769,8 +769,9 @@ enum movetype_t {
 	MOVETYPE_WALLBOUNCE,
 	// RAFAEL
 	// ROGUE
-	MOVETYPE_NEWTOSS // PGM - for deathball
+	MOVETYPE_NEWTOSS, // PGM - for deathball
 					 // ROGUE
+	MOVETYPE_PHYSICS // q2rpg: a rigid body in OpenTech2's physics world (q2rpg/g_optech2.cpp)
 };
 
 // edict->flags
@@ -3436,6 +3437,7 @@ struct edict_t
 	bool loot_summoned;			// q2rpg: Summoner trait already called its adds
 	float loot_mshield;			// q2rpg: monster shield points
 	float loot_mshield_max;
+	int32_t loot_phys_body; // q2rpg: MOVETYPE_PHYSICS: its body in OpenTech2's physics world (not saved)
 	gtime_t loot_mshield_hit;	// last hit (recharge delay)
 	// q2rpg: unstick (g_ai.cpp ai_run); transient, not saved
 	gtime_t loot_stuck_check;	// next progress check while running

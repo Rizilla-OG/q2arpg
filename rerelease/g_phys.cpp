@@ -3,6 +3,7 @@
 // g_phys.c
 
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 /*
 
@@ -299,7 +300,7 @@ bool SV_Push(edict_t *pusher, vec3_t &move, vec3_t &amove)
 		if (!check->inuse)
 			continue;
 		if (check->movetype == MOVETYPE_PUSH || check->movetype == MOVETYPE_STOP || check->movetype == MOVETYPE_NONE ||
-			check->movetype == MOVETYPE_NOCLIP)
+			check->movetype == MOVETYPE_NOCLIP || check->movetype == MOVETYPE_PHYSICS) // q2rpg: the physics world pushes those
 			continue;
 
 		if (!check->linked)
@@ -1012,6 +1013,11 @@ void G_RunEntity(edict_t *ent)
 		SV_Physics_NewToss(ent);
 		break;
 	// ROGUE
+	// q2rpg: rigid bodies (OpenTech2)
+	case MOVETYPE_PHYSICS:
+		if (OT2_RunRigid(ent))
+			SV_RunThink(ent);
+		break;
 	default:
 		gi.Com_ErrorFmt("SV_Physics: bad movetype {}", (int32_t) ent->movetype);
 	}

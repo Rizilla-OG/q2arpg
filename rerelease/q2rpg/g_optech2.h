@@ -1,0 +1,61 @@
+// q2rpg: engine extras when the mod runs on OpenTech2 (an open Quake II engine that
+// loads re-release game libraries). OpenTech2 asks the game library for named
+// extensions; this one gets its rigid body physics (Jolt): gibs, debris and loot
+// drops then tumble, settle and get shoved around. On the Steam engine nothing
+// asks, so everything stays stock.
+#pragma once
+
+#include "../g_local.h"
+
+// q2rpg: the struct layout must match OpenTech2's optech2_server_import_t
+// (common/header/optech2_ext.h), version 4. Functions the mod doesn't use are
+// typed loosely; only their place in the table matters.
+constexpr int32_t OT2_SERVER_EXT_VERSION = 4;
+
+struct ot2_server_import_t
+{
+	int32_t version;
+	int32_t (*GetPathToGoal)(const void *request, void *info);
+	int32_t (*GetPathToGoalSized)(const void *request, void *info, float agent_radius, float agent_height);
+	void (*LocalSound)(void *player, int32_t soundindex, float volume);
+
+	// version 4: rigid bodies, in Quake units; angles as an alias model's
+	int32_t (*PhysAddBox)(const float *origin, const float *angles, const float *half_size, float mass,
+	                      const float *velocity, const float *angular_velocity, float bounce, float friction);
+	void (*PhysRemove)(int32_t body);
+	int32_t (*PhysGetState)(int32_t body, float *origin, float *angles, float *velocity, int32_t *asleep);
+	void (*PhysImpulse)(int32_t body, const float *point, const float *impulse);
+	void (*PhysRadialPush)(const float *center, float radius, float strength);
+	int32_t (*PhysBodyCount)();
+};
+
+struct ot2_server_ext_t
+{
+	int32_t version;
+	void (*SetImport)(const ot2_server_import_t *import);
+};
+
+// q2rpg: true when OpenTech2 gave us physics and g_physics is on
+bool OT2_HasPhysics();
+
+// q2rpg: turns a flying entity (a gib, debris, a loot drop) into a rigid body that
+// starts where it is, at its velocity and spin; false (it keeps its movetype) without physics
+bool OT2_MakeRigid(edict_t *ent, float half_size, float mass, float bounce);
+
+// q2rpg: the same with a box that isn't a cube (half each way, in the entity's own axes): a flat
+// box settles on its biggest face, so a gun lies on its side
+bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce);
+
+// q2rpg: MOVETYPE_PHYSICS each frame: follows its body; false if it was freed
+bool OT2_RunRigid(edict_t *ent);
+
+// q2rpg: its body leaves the physics world (G_FreeEdict)
+void OT2_RemoveBody(edict_t *ent);
+
+// q2rpg: a shot knocks a rigid body along dir, at point (speed in units per second for a gib)
+void OT2_Push(edict_t *ent, const vec3_t &point, const vec3_t &dir, float speed);
+
+// q2rpg: an explosion pushes every rigid body near center outwards
+void OT2_RadialPush(const vec3_t &center, float radius, float strength);
+
+void OT2_InitCvars();

@@ -3,6 +3,7 @@
 // g_combat.c
 
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 /*
 ============
@@ -625,6 +626,10 @@ void T_Damage(edict_t *targ, edict_t *inflictor, edict_t *attacker, const vec3_t
 	damage = CTFApplyStrength(attacker, damage);
 	// ZOID
 
+	// q2rpg: a hit knocks a rigid body (gib, debris, loot) along the shot
+	if (targ->movetype == MOVETYPE_PHYSICS && !(dflags & DAMAGE_NO_KNOCKBACK))
+		OT2_Push(targ, point, dir, damage * 20.f);
+
 	if ((targ->flags & FL_NO_KNOCKBACK) ||
 		((targ->flags & FL_ALIVE_KNOCKBACK_ONLY) && (!targ->deadflag || targ->dead_time != level.time)))
 		knockback = 0;
@@ -889,6 +894,8 @@ void T_RadiusDamage(edict_t *inflictor, edict_t *attacker, float damage, edict_t
 		inflictor_center = (inflictor->absmax + inflictor->absmin) * 0.5f;
 	else
 		inflictor_center = inflictor->s.origin;
+
+	OT2_RadialPush(inflictor_center, radius, damage * 5.f); // q2rpg: rigid bodies fly off
 
 	while ((ent = findradius(ent, inflictor_center, radius)) != nullptr)
 	{

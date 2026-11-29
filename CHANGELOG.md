@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+### Added
+
+- **Real physics on OpenTech2.** When you play Q2ARPG on OpenTech2 (an open Quake II engine that runs re-release mods), gibs, debris and all loot are real objects: guns, shields, grenade mods, relics, class mods and chest ammo tumble out of enemies, chests and your own hands, bounce, roll and lie where they land, guns on their side, like loot in Borderlands, instead of hovering and spinning. They fly off from explosions, jump when you shoot them, and get carried by lifts and pushed by doors. Loot placed in a map settles where it was put. Cash still flies to you as before. `g_physics 0` turns it off. On the Steam version of Quake II nothing changes.
+
 ## 0.9.11
 
 ### Added

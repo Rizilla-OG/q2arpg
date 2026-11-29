@@ -3,6 +3,7 @@
 // g_utils.c -- misc utility functions for game module
 
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 /*
 =============
@@ -384,6 +385,7 @@ THINK(G_FreeEdict) (edict_t *ed) -> void
 	if (!ed->inuse)
 		return;
 
+	OT2_RemoveBody(ed); // q2rpg: its rigid body goes too
 	gi.unlinkentity(ed); // unlink from world
 
 	if ((ed - g_edicts) <= (ptrdiff_t) (game.maxclients + BODY_QUEUE_SIZE))

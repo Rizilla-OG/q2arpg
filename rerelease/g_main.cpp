@@ -3,6 +3,7 @@
 
 #include "g_local.h"
 #include "bots/bot_includes.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 CHECK_GCLIENT_INTEGRITY;
 CHECK_EDICT_INTEGRITY;
@@ -248,6 +249,7 @@ void InitGame()
 	// [Kex] Instagib
 	g_instagib = gi.cvar("g_instagib", "0", CVAR_NOFLAGS);
 	Loot_InitCvars(); // q2rpg
+	OT2_InitCvars(); // q2rpg: OpenTech2 physics
 
 	// [Paril-KEX]
 	g_coop_player_collision = gi.cvar("g_coop_player_collision", "0", CVAR_LATCH);
