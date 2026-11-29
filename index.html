@@ -18,7 +18,7 @@
   <img class="logo" src="assets/logo.png" alt="Quake II ARPG" width="1605" height="247">
   <p class="tagline">Kill. Loot. Level up. Repeat.</p>
   <p class="sub">A free looter-boomer-shooter mod for the Quake II rerelease. Every gun is rolled with a rarity, a maker, parts and sometimes an element. Level up, pick a skill tree, shop at vendors, chase challenges and replay the campaign in New Game+.</p>
-  <div class="badge">v0.9.10 · PUBLIC ALPHA</div>
+  <div class="badge">v0.9.11 · PUBLIC ALPHA</div>
   <div class="buttons">
     <a class="btn primary" href="https://github.com/Rizilla-OG/q2arpg/releases/latest">Download</a>
     <a class="btn ghost" href="https://github.com/Rizilla-OG/q2arpg">View on GitHub</a>
@@ -135,6 +135,15 @@
 
 <section>
   <div class="wrap">
+    <h2>New in 0.9.11</h2>
+    <p><strong>Loot cards get out of your crosshair.</strong> Looking at a drop used to put its card across the middle of the screen, a bad place for it mid-fight. On widescreen it now sits on the right side, clear of your aim; on 4:3 it sits under the crosshair.</p>
+    <p><strong>A keys screen to start.</strong> Every new campaign opens with a screen of the mod's keys, showing the key you have each one bound to and the console command behind it, before the first fight. Type <code>keys</code> in the console to see it again.</p>
+    <p>Both from player feedback. Thanks, NeonKnightOA.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
     <h2>New in 0.9.10</h2>
     <p><strong>The Recycler.</strong> The quartermaster finally found a use for that pile of guns in the back. The vendor's new fifth tab (from level 10) takes three spare guns of the same rarity from your stash or loadout, a modest fee, and hands back one gun of the next rarity at your level. Three of a kind keep their type; three Legendaries roll a fresh Legendary, sometimes a named unique, or a Mythic in New Game+.</p>
     <p><strong>The Arachnid and Guardian come looking for you.</strong> From level 30, and on every New Game+ map, some Gladiators, Tanks and Gunner Commanders arrive as Arachnids, and some Tank Commanders and Supertanks as Guardians, wherever there's room for them. Both can guard a rift, and Arachnids join the arena's late waves.</p>
@@ -214,14 +223,14 @@
         <li>Unzip so the <code>q2rpg</code> folder sits next to <code>baseq2</code>.</li>
         <li>In Steam, right-click Quake II → <em>Properties</em> → <em>Launch Options</em> and enter:
           <pre><code>+set game q2rpg</code></pre></li>
-        <li>Start a new game. The console shows the Q2ARPG logo and version.</li>
+        <li>Start a new game. The console shows the Q2ARPG logo and version, and a keys screen lists the mod's keys.</li>
         <li>New to the mod? Open the console and type <code>tutorial</code> for a short map that walks you through everything.</li>
       </ol>
       <p class="note">Uninstall: delete the <code>q2rpg</code> folder and clear the launch option. Your normal Quake II saves are untouched.</p>
     </div>
     <div>
       <h2>Controls</h2>
-      <p class="note">Default keys. Rebind them like any other key; screens show the keys you pick.</p>
+      <p class="note">Default keys. Rebind them like any other key; screens show the keys you pick. Type <code>keys</code> in the console to list them.</p>
       <ul class="keys">
         <li><kbd>E</kbd> Take loot</li>
         <li><kbd>G</kbd> Drop gun</li>
