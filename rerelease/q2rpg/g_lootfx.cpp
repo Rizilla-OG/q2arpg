@@ -82,29 +82,45 @@ static void LootFx_PlaceRarityBeam(edict_t *beam, const edict_t *item)
 	gi.linkentity(beam);
 }
 
-// q2rpg: a little burst of sparks in the beam's colour at the item, now and then, like the glitter
-// around loot in Borderlands; rarer = more sparks, more often. A stock temp entity, so it shows on
-// every engine. Not for per-player coop drops (others would see sparks of loot they can't see).
+// q2rpg: bursts of sparks in the rarity's colour at the item, now and then, like the glitter around
+// loot in Borderlands: rarer = more sparks, more often, in two bursts (at the item and up the beam).
+// A stock temp entity, so it shows on every engine. Not for per-player coop drops (others would see
+// sparks of loot they can't see). Each spark blends from palette entry c to c + 7: the entries below
+// are the starts whose whole blend is bright (the Quake II palette has no bright purple, so Epic
+// alternates blue and red bursts, and Mythic cycles green, gold and blue).
 static void LootFx_RaritySparkle(edict_t *beam, const edict_t *item)
 {
-	static constexpr int32_t spark_counts[LOOT_RARITY_COUNT] = {0, 4, 6, 8, 12, 16};
+	static constexpr int32_t spark_counts[LOOT_RARITY_COUNT] = {0, 10, 16, 24, 40, 56};
+	static constexpr uint8_t spark_colors[LOOT_RARITY_COUNT][3] = {
+	    {0, 0, 0},          // Common: none
+	    {0xd1, 0xd1, 0xd1}, // Uncommon: green to white
+	    {0xb0, 0xb0, 0xb0}, // Rare: blue
+	    {0xb0, 0xf0, 0xb0}, // Epic: blue and red, read as purple
+	    {0xd9, 0xd8, 0xd9}, // Legendary: white-gold to gold
+	    {0xd1, 0xd9, 0xb0}, // Mythic: green, gold, blue
+	};
 	const int32_t rarity = std::min<int32_t>(beam->count, LOOT_RARITY_COUNT - 1);
 
 	if (!spark_counts[rarity] || level.time < beam->timestamp || (item->svflags & (SVF_NOCLIENT | SVF_INSTANCED)))
 		return;
 
-	// Legendary and up every 0.4-0.7 s, the rest every 0.7-1.2 s
-	beam->timestamp = level.time + (rarity >= LOOT_RARITY_LEGENDARY ? random_time(400_ms, 700_ms)
-	                                                                : random_time(700_ms, 1200_ms));
+	// Legendary and up every 0.3-0.5 s, the rest every 0.5-0.9 s
+	beam->timestamp = level.time + (rarity >= LOOT_RARITY_LEGENDARY ? random_time(300_ms, 500_ms)
+	                                                                : random_time(500_ms, 900_ms));
 
-	const vec3_t base = beam->s.origin + vec3_t{crandom() * 4.f, crandom() * 4.f, 2.f};
-	gi.WriteByte(svc_temp_entity);
-	gi.WriteByte(TE_WELDING_SPARKS);
-	gi.WriteByte(spark_counts[rarity]);
-	gi.WritePosition(base);
-	gi.WriteDir({0, 0, 1});
-	gi.WriteByte((int32_t)(rarity_beam_colors[rarity] & 0xff)); // the beam's palette colour
-	gi.multicast(base, MULTICAST_PVS, false);
+	for (int32_t burst = 0; burst < 2; burst++)
+	{
+		const vec3_t at = beam->s.origin + vec3_t{crandom() * 5.f, crandom() * 5.f, burst ? 14.f + frandom(16.f) : 2.f};
+		const uint8_t color = spark_colors[rarity][irandom(0, 3)];
+
+		gi.WriteByte(svc_temp_entity);
+		gi.WriteByte(TE_WELDING_SPARKS);
+		gi.WriteByte(burst ? spark_counts[rarity] / 2 : spark_counts[rarity]);
+		gi.WritePosition(at);
+		gi.WriteDir({0, 0, 1});
+		gi.WriteByte(color);
+		gi.multicast(at, MULTICAST_PVS, false);
+	}
 }
 
 THINK(lootfx_rarity_beam_think)(edict_t *self)->void
