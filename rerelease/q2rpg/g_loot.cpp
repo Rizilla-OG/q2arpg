@@ -27,6 +27,7 @@ cvar_t *g_loot_death_spawn;
 
 void Loot_InitCvars()
 {
+	Keys_Init();
 	g_loot_droprate = gi.cvar("g_loot_droprate", "0.35", CVAR_NOFLAGS);
 	g_loot_rarity_bonus = gi.cvar("g_loot_rarity_bonus", "0", CVAR_NOFLAGS);
 	g_loot_debug = gi.cvar("g_loot_debug", "0", CVAR_NOFLAGS);
@@ -3402,7 +3403,7 @@ bool Loot_MenuPaused()
 	for (auto player : active_players())
 	{
 		const gclient_t *cl = player->client;
-		if (player->health > 0 && (cl->loot_shop_open || cl->loot_showskills || cl->loot_showchallenges || cl->loot_showinv))
+		if (player->health > 0 && (cl->loot_shop_open || cl->loot_showskills || cl->loot_showchallenges || cl->loot_showinv || cl->loot_showkeys))
 			return true;
 	}
 	return false;
@@ -3939,8 +3940,16 @@ void Loot_SetStats(edict_t *ent)
 		cl->loot_showinv = false;
 		cl->loot_showskills = false;
 		cl->loot_showchallenges = false;
+		cl->loot_showkeys = false;
 		if (ent->health <= 0 || level.intermissiontime)
 			cl->loot_shop_open = false; // paid-for shop survives scoreboard/help, not death
+		return;
+	}
+
+	if (Keys_Layout(ent))
+	{
+		cl->loot_card_sent = nullptr;
+		cl->ps.stats[STAT_LAYOUTS] |= LAYOUTS_LAYOUT;
 		return;
 	}
 
@@ -4637,6 +4646,8 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 	if (deathmatch->integer)
 		return false;
 
+	if (Keys_ClientCommand(ent, cmd))
+		return true;
 	if (Skill_ClientCommand(ent, cmd))
 		return true;
 	if (Challenge_ClientCommand(ent, cmd))

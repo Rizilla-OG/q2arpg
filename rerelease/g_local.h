@@ -3019,6 +3019,8 @@ struct gclient_t
 	// q2rpg: skills (transient)
 	bool loot_showskills;
 	bool loot_showchallenges; // q2rpg: challenges screen open
+	bool loot_showkeys;       // q2rpg: keys screen open (g_keyhelp.cpp)
+	gtime_t loot_keys_time;   // q2rpg: next keys screen refresh
 	gtime_t loot_challenges_time;
 	char loot_map_items_cache[CS_MAX_STRING_LENGTH]; // q2rpg: last minimap item string sent
 	gtime_t loot_map_items_time;                     // q2rpg: next minimap item refresh

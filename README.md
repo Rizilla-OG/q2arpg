@@ -73,7 +73,8 @@ and a boss, one room at a time.
 The mod sets these keys the first time you play. Rebind them in the game's
 controls menu or the console like any other key; your binds stick. Type
 `q2rpg_resetbinds` in the console to put the defaults back. Screens and tips
-show the key you bound, not the default.
+show the key you bound, not the default. A keys screen lists them all the first
+time you play; type `keys` in the console to see it again.
 
 | Key | Action |
 |-----|--------|

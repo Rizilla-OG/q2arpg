@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+### Added
+
+- **Keys screen on first launch.** The first time you play the mod, before the first fight, a screen lists every mod key with the key you have it bound to (single player pauses while it is up). E closes it, and so does any other mod key, which then does its own job. Type `keys` in the console to see it again. Thanks to NeonKnightOA for the idea.
+
 ### Changed
 
 - **Loot cards no longer cover your crosshair.** Looking at a gun, shield or other drop used to put its card right across the middle of the screen, which is a bad place for it mid-fight. On widescreen it now sits on the right side, clear of your aim; on 4:3, where there is no room beside the crosshair, it sits under it. Thanks to NeonKnightOA for the report.
