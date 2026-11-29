@@ -75,6 +75,14 @@ static bool OT2_AddBody(edict_t *ent, const vec3_t &half, const vec3_t &offset, 
 	return true;
 }
 
+vec3_t OT2_Middle(const edict_t *ent)
+{
+	if (!ent || ent->movetype != MOVETYPE_PHYSICS || !ent->loot_phys_body)
+		return ent ? ent->s.origin : vec3_t{};
+
+	return ent->s.origin + OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
+}
+
 bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce)
 {
 	return OT2_AddBody(ent, half, {}, mass, bounce);
@@ -133,7 +141,17 @@ bool OT2_RunRigid(edict_t *ent)
 	}
 
 	// q2rpg: the origin, from the body's middle
-	ent->s.origin = middle - OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
+	const vec3_t offset = OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
+	ent->s.origin = middle - offset;
+
+	// q2rpg: a pickup's touch box stays its size but is centred on the model as drawn, not on its
+	// origin (which a lying gun has off to one side)
+	if (ent->solid == SOLID_TRIGGER && !asleep)
+	{
+		const vec3_t half = (ent->maxs - ent->mins) * 0.5f;
+		ent->mins = offset - half;
+		ent->maxs = offset + half;
+	}
 
 	// q2rpg: out of the map (slipped through a gap): gone
 	if (fabsf(ent->s.origin[0]) > 4096 || fabsf(ent->s.origin[1]) > 4096 || fabsf(ent->s.origin[2]) > 4096)

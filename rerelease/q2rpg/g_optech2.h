@@ -54,6 +54,10 @@ bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce
 // model can't be read
 bool OT2_MakeRigidModel(edict_t *ent, const char *model, const vec3_t &fallback_half, float mass, float bounce);
 
+// q2rpg: where the entity's model is drawn around: its body's middle for a rigid body (a lying gun's
+// origin is off to one side of it), else its origin
+vec3_t OT2_Middle(const edict_t *ent);
+
 // q2rpg: MOVETYPE_PHYSICS each frame: follows its body; false if it was freed
 bool OT2_RunRigid(edict_t *ent);
 

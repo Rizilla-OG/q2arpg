@@ -6,6 +6,10 @@
 
 - **Real physics on OpenTech2.** When you play Q2ARPG on OpenTech2 (an open Quake II engine that runs re-release mods), gibs, debris and all loot are real objects: guns, shields, grenade mods, relics, class mods and chest ammo tumble out of enemies, chests and your own hands, bounce, roll and lie where they land, guns on their side, like loot in Borderlands, instead of hovering and spinning. They fly off from explosions, jump when you shoot them, and get carried by lifts and pushed by doors. Loot placed in a map settles where it was put. Cash still flies to you as before. `g_physics 0` turns it off. On the Steam version of Quake II nothing changes.
 
+### Changed
+
+- **Rarity beams rise out of the item, Borderlands style.** They are half as thick, and the rarer the drop the taller the beam: Uncommon and Rare stay short, Epic reaches higher, and a Legendary or Mythic beam stands two to three times taller than before, so a good drop is easy to spot across a room. On OpenTech2, where loot lies on its side, the beam starts from the middle of the item, and so does the spot where you pick it up.
+
 ## 0.9.11
 
 ### Added

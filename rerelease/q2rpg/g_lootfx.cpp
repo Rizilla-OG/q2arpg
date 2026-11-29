@@ -4,6 +4,7 @@
 // skinnum bytes at random each frame, so mixed bytes shimmer.
 
 #include "../g_local.h"
+#include "g_optech2.h"
 
 //==========================================================================
 // Colors
@@ -65,9 +66,13 @@ static edict_t *LootFx_SpawnBeam(uint32_t color, int32_t width)
 
 static void LootFx_PlaceRarityBeam(edict_t *beam, const edict_t *item)
 {
-	const float height = 48.f + 16.f * (float)beam->count; // rarer = taller
-	beam->s.origin = item->s.origin;
-	beam->s.old_origin = item->s.origin + vec3_t{0, 0, height};
+	// q2rpg: thin beams that rise out of the item, rarer = much taller (Borderlands style)
+	static constexpr float beam_heights[LOOT_RARITY_COUNT] = {0.f, 48.f, 80.f, 128.f, 224.f, 288.f};
+	const float height = beam_heights[std::min<int32_t>(beam->count, LOOT_RARITY_COUNT - 1)];
+	// q2rpg: from the middle of the item as drawn (a rigid body lying on its side on OpenTech2)
+	const vec3_t base = OT2_Middle(item);
+	beam->s.origin = base;
+	beam->s.old_origin = base + vec3_t{0, 0, height};
 	beam->s.instance_bits = item->s.instance_bits; // coop per-player drops
 	// q2rpg: hidden while its item is (trigger-spawned map weapons)
 	if (item->svflags & SVF_NOCLIENT)
@@ -102,7 +107,7 @@ void LootFx_RarityBeam(edict_t *item, loot_rarity_t rarity)
 	if (rarity >= LOOT_RARITY_COUNT || !rarity_beam_colors[rarity])
 		return;
 
-	edict_t *beam = LootFx_SpawnBeam(rarity_beam_colors[rarity], 4);
+	edict_t *beam = LootFx_SpawnBeam(rarity_beam_colors[rarity], 2); // q2rpg: thin, Borderlands style
 	beam->classname = "loot_beam";
 	beam->owner = item;
 	beam->style = item->spawn_count;
