@@ -78,8 +78,9 @@ struct gui_page_t
 	{
 		const bool title_bar = !title.empty() || !right.empty();
 		const int32_t h = (title_bar ? GUI_TITLE_H : 0) + (tab >= 0 ? GUI_TABS_H : 0) + GUI_PAD + height + GUI_KEYS_H;
-		std::string s = card ? G_Fmt("xv {} yv {} ", GUI_CARD_X, GUI_CARD_Y).data() : G_Fmt("loot_dim xv {} yv {} ", 160 - width / 2, GUI_Y).data();
-		s += G_Fmt("gpanel {} {} \"{}\" \"{}\" ", width, h, title, right).data();
+		// q2rpg: cards send the screen center; the client moves them off the crosshair (PlaceCard)
+		std::string s = card ? "xv 160 yv 120 " : G_Fmt("loot_dim xv {} yv {} ", 160 - width / 2, GUI_Y).data();
+		s += G_Fmt("{} {} {} \"{}\" \"{}\" ", card ? "gcard" : "gpanel", width, h, title, right).data();
 		if (tab >= 0)
 			s += G_Fmt("gtabs {} \"{}\" ", tab, tabs).data();
 		s += rows;

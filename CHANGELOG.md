@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+### Changed
+
+- **Loot cards no longer cover your crosshair.** Looking at a gun, shield or other drop used to put its card right across the middle of the screen, which is a bad place for it mid-fight. On widescreen it now sits on the right side, clear of your aim; on 4:3, where there is no room beside the crosshair, it sits under it. Thanks to NeonKnightOA for the report.
+
 ## 0.9.10
 
 ### Added

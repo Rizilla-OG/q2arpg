@@ -5,6 +5,8 @@
 // carry positions: each one stacks under the last):
 //   gpanel W H "TITLE" "RIGHT"   panel at the current xv/yv; title left, RIGHT (money) right;
 //                                no title bar when both are ""
+//   gcard W H "TITLE" "RIGHT"    same, for loot cards: xv/yv is the screen center and the
+//                                client puts the card off the crosshair (right side, or under it)
 //   gtabs ACTIVE "A|B|C"         page tabs under the title bar; ACTIVE = highlighted index
 //   gitem KEY RAR STATE ICON "NAME" "PRICE" "SUB"
 //                                one row: key badge ("" = none), ICON (gui_icon_t, 0 = none),
@@ -50,8 +52,6 @@ constexpr int32_t GUI_PROG_H = 12;        // gprog
 constexpr int32_t GUI_PROG_GAP = 1;       // between gprog rows
 constexpr int32_t GUI_PROG_GOAL_X = 112;  // GOAL column, from the row's left edge
 constexpr int32_t GUI_PROG_BAR_W = 120;   // bar at the row's right end
-constexpr int32_t GUI_CARD_X = 24;        // loot cards sit left of the crosshair (xv / yv)
-constexpr int32_t GUI_CARD_Y = 56;
 constexpr int32_t GUI_CARD_W = 248;
 
 enum gui_state_t : int32_t

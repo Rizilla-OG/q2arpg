@@ -19,9 +19,21 @@ struct default_key_t
 	const char *command;
 };
 constexpr default_key_t default_keys[] = {
-    {'E', "loot_take"}, {'G', "loot_drop"},   {'I', "loot_inv"}, {'X', "loot_sell"},  {'B', "loot_stash"},
-    {'L', "loot_filter"}, {'V', "vendor"},    {'K', "skills"},   {'J', "challenges"}, {'F', "action"},
-    {'Q', "grenade"},   {'Z', "loot_melee"}, {'M', "loot_map"}, {'H', "loot_give"},  {'R', "reload"},
+    {'E', "loot_take"},
+    {'G', "loot_drop"},
+    {'I', "loot_inv"},
+    {'X', "loot_sell"},
+    {'B', "loot_stash"},
+    {'L', "loot_filter"},
+    {'V', "vendor"},
+    {'K', "skills"},
+    {'J', "challenges"},
+    {'F', "action"},
+    {'Q', "grenade"},
+    {'Z', "loot_melee"},
+    {'M', "loot_map"},
+    {'H', "loot_give"},
+    {'R', "reload"},
 };
 
 // what `command` is bound to, cleaned up for drawing; "" when unbound
@@ -369,7 +381,7 @@ int MeasureRows(const char *p)
 		}
 		else if (t == "gkeys")
 			panel_need = std::max(panel_need, KeysWidth(next()));
-		else if (t == "gpanel")
+		else if (t == "gpanel" || t == "gcard")
 			break; // another panel: its own measure
 	}
 
@@ -388,9 +400,29 @@ int MeasureRows(const char *p)
 int screen_x0, screen_w;
 
 // rest = the layout after this token's arguments (the panel's rows)
-void Panel(int x, int y, int w, int h, const std::string &title, const std::string &right, const char *rest)
+// Loot card spot. crosshair_x / crosshair_y = screen center (the server sends "xv 160 yv 120").
+// Wide screens: right side, clear of the crosshair. No room there (4:3): under the crosshair.
+void PlaceCard(int crosshair_x, int crosshair_y, int panel_w, int panel_h, int &x, int &y)
+{
+	const int crosshair_gap = 24 * u; // keep the aim point and a bit around it clear
+	const int screen_right = screen_x0 + screen_w - 8 * u;
+	const int screen_bottom = crosshair_y * 2; // view is centered on the crosshair
+	if (screen_right - panel_w >= crosshair_x + crosshair_gap)
+	{
+		x = screen_right - panel_w;
+		y = std::clamp(crosshair_y - 64 * u, 8 * u, std::max(8 * u, screen_bottom - 48 * u - panel_h)); // stay above the bottom HUD
+	}
+	else
+	{
+		x = std::clamp(crosshair_x - panel_w / 2, screen_x0 + 4 * u, screen_right - panel_w);
+		y = std::min(crosshair_y + crosshair_gap, std::max(8 * u, screen_bottom - 4 * u - panel_h));
+	}
+}
+
+void Panel(int x, int y, int w, int h, const std::string &title, const std::string &right, const char *rest, bool card)
 {
 	const bool title_bar = !title.empty() || !right.empty();
+	const int crosshair_x = x, crosshair_y = y; // cards: x / y is the screen center
 
 	// widen to fit the rows and the title, never past the screen; centered menus stay centered
 	int pw = w * u;
@@ -404,6 +436,8 @@ void Panel(int x, int y, int w, int h, const std::string &title, const std::stri
 		pw = fit;
 		x = std::clamp(x, screen_x0 + 4 * u, screen_x0 + screen_w - 4 * u - pw);
 	}
+	if (card)
+		PlaceCard(crosshair_x, crosshair_y, pw, h * u, x, y);
 
 	// rows start a pad under the title bar (tabs, when sent, slot in above that pad)
 	panel = {x, y, pw, h * u, y + ((title_bar ? GUI_TITLE_H : 0) + GUI_PAD) * u};
@@ -657,12 +691,13 @@ bool CG_Gui_Token(const char *token, const char **s, int x, int y, int scale, bo
 	auto num = [&]()
 	{ return atoi(Next(s).c_str()); };
 
-	if (!strcmp(token, "gpanel"))
+	if (!strcmp(token, "gpanel") || !strcmp(token, "gcard")) // gcard: loot card, placed off the crosshair
 	{
+		const bool card = token[1] == 'c';
 		const int w = num(), h = num();
 		const std::string title = Next(s), right = Next(s);
 		if (!skip)
-			Panel(x, y, w, h, title, right, *s);
+			Panel(x, y, w, h, title, right, *s, card);
 	}
 	else if (!strcmp(token, "gtabs"))
 	{
