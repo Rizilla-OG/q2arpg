@@ -42,7 +42,7 @@ void Keys_SendScreen(edict_t *ent)
 	page.width = GUI_W_WIDE; // room for the command column
 	for (const key_row_t &row : key_rows)
 		page.skill(row.key, GUI_SKILL_OPEN, row.name, row.command, row.desc);
-	page.text("^wRebind: console (~), bind <key> <command>");
+	page.text("^wRebind: in the console type: bind <key> <command>"); // no ~ glyph in the font
 	Loot_SendLayout(ent, page.finish("Q2ARPG KEYS", "type keys to see again", -1, "", "E|got it"));
 }
 } // namespace
