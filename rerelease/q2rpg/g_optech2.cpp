@@ -61,7 +61,15 @@ static bool OT2_AddBody(edict_t *ent, const vec3_t &half, const vec3_t &offset, 
 	if (!ent || !OT2_HasPhysics())
 		return false;
 
-	const vec3_t middle = ent->s.origin + OT2_Rotate(ent->s.angles, offset);
+	vec3_t middle = ent->s.origin + OT2_Rotate(ent->s.angles, offset);
+
+	// q2rpg: a model mostly below its origin (a grenade) dropped near the floor would start with its
+	// middle inside the floor and fall through: start at the surface instead
+	if (gi.pointcontents(middle) & MASK_SOLID)
+	{
+		const trace_t tr = gi.trace(ent->s.origin, vec3_origin, vec3_origin, middle, ent, MASK_SOLID);
+		middle = tr.endpos + (ent->s.origin - middle).normalized() * 1.f;
+	}
 	int32_t body = ot2_import->PhysAddBox(&middle[0], &ent->s.angles[0], &half[0], mass, &ent->velocity[0],
 	                                      &ent->avelocity[0], bounce, 0.8f);
 
