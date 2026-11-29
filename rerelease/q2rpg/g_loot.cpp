@@ -2218,9 +2218,9 @@ static bool Loot_DropFiltered(loot_rarity_t rarity)
 }
 
 // q2rpg: on OpenTech2 every loot drop is a rigid body: it tumbles out, bounces and lies where it
-// lands, like Borderlands loot, instead of hovering and spinning. Guns get a box long along the gun
-// and thin across it, so they settle on their side; the rest lie flat. On the Steam engine (no
-// physics) the drop stays stock.
+// lands, like Borderlands loot, instead of hovering and spinning. The body is the size of the item's
+// model, so it rests on its widest face: guns on their side, a data disc flat. On the Steam engine
+// (no physics) the drop stays stock.
 static void Loot_MakeRigidDrop(edict_t *drop, bool gun, bool still = false)
 {
 	if (!drop || !OT2_HasPhysics())
@@ -2230,15 +2230,13 @@ static void Loot_MakeRigidDrop(edict_t *drop, bool gun, bool still = false)
 		drop->velocity = drop->avelocity = {}; // placed loot: it settles where the mapper put it
 	else
 	{
-		// starts tipped onto its side and spins mostly flat, so it comes down on its wide face
-		drop->avelocity = {crandom() * 60.f, crandom() * 400.f, crandom() * 60.f};
+		drop->avelocity = {crandom() * 300.f, crandom() * 400.f, crandom() * 300.f};
 		drop->s.angles[YAW] = frandom(360.f);
 	}
 
-	if (gun)
-		drop->s.angles[ROLL] = brandom() ? 90.f : -90.f;
+	const char *model = drop->item ? drop->item->world_model : nullptr;
 
-	if (OT2_MakeRigidBox(drop, gun ? vec3_t{14.f, 4.f, 9.f} : vec3_t{9.f, 9.f, 4.f}, 30.f, 0.25f))
+	if (OT2_MakeRigidModel(drop, model, gun ? vec3_t{14.f, 4.f, 9.f} : vec3_t{9.f, 9.f, 4.f}, 30.f, 0.25f))
 		drop->s.effects &= ~(EF_ROTATE | EF_BOB);
 	else
 		drop->avelocity = {};

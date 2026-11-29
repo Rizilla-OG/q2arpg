@@ -9,8 +9,8 @@
 
 // q2rpg: the struct layout must match OpenTech2's optech2_server_import_t
 // (common/header/optech2_ext.h), version 4. Functions the mod doesn't use are
-// typed loosely; only their place in the table matters.
-constexpr int32_t OT2_SERVER_EXT_VERSION = 4;
+// typed loosely; only their place in the table matters. Version 5 adds ModelBounds.
+constexpr int32_t OT2_SERVER_EXT_VERSION = 5;
 
 struct ot2_server_import_t
 {
@@ -27,6 +27,9 @@ struct ot2_server_import_t
 	void (*PhysImpulse)(int32_t body, const float *point, const float *impulse);
 	void (*PhysRadialPush)(const float *center, float radius, float strength);
 	int32_t (*PhysBodyCount)();
+
+	// version 5: an alias model's bounds, for sizing a body to its model
+	int32_t (*ModelBounds)(const char *name, float *mins, float *maxs);
 };
 
 struct ot2_server_ext_t
@@ -45,6 +48,11 @@ bool OT2_MakeRigid(edict_t *ent, float half_size, float mass, float bounce);
 // q2rpg: the same with a box that isn't a cube (half each way, in the entity's own axes): a flat
 // box settles on its biggest face, so a gun lies on its side
 bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce);
+
+// q2rpg: a body the size of the entity's model (its bounds, from the engine), with the model's middle
+// where the body's is, so the model rests on the floor as drawn; falls back to fallback_half when the
+// model can't be read
+bool OT2_MakeRigidModel(edict_t *ent, const char *model, const vec3_t &fallback_half, float mass, float bounce);
 
 // q2rpg: MOVETYPE_PHYSICS each frame: follows its body; false if it was freed
 bool OT2_RunRigid(edict_t *ent);

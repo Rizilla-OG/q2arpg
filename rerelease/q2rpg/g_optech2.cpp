@@ -44,21 +44,60 @@ bool OT2_MakeRigid(edict_t *ent, float half_size, float mass, float bounce)
 	return OT2_MakeRigidBox(ent, {half_size, half_size, half_size}, mass, bounce);
 }
 
-bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce)
+// q2rpg: v turned by an alias model's angles as drawn (yaw about z, pitch about y nose down, roll the
+// other way round), the same as OpenTech2's physics uses
+static vec3_t OT2_Rotate(const vec3_t &angles, const vec3_t &in)
+{
+	const float yaw = angles[YAW] * (PIf / 180.f), pitch = angles[PITCH] * (PIf / 180.f),
+	            roll = -angles[ROLL] * (PIf / 180.f);
+	const float cy = cosf(yaw), sy = sinf(yaw), cp = cosf(pitch), sp = sinf(pitch), cr = cosf(roll), sr = sinf(roll);
+	const vec3_t a{in[0], cr * in[1] - sr * in[2], sr * in[1] + cr * in[2]};
+	const vec3_t b{cp * a[0] + sp * a[2], a[1], -sp * a[0] + cp * a[2]};
+	return {cy * b[0] - sy * b[1], sy * b[0] + cy * b[1], b[2]};
+}
+
+static bool OT2_AddBody(edict_t *ent, const vec3_t &half, const vec3_t &offset, float mass, float bounce)
 {
 	if (!ent || !OT2_HasPhysics())
 		return false;
 
-	int32_t body = ot2_import->PhysAddBox(&ent->s.origin[0], &ent->s.angles[0], &half[0], mass,
-	                                      &ent->velocity[0], &ent->avelocity[0], bounce, 0.8f);
+	const vec3_t middle = ent->s.origin + OT2_Rotate(ent->s.angles, offset);
+	int32_t body = ot2_import->PhysAddBox(&middle[0], &ent->s.angles[0], &half[0], mass, &ent->velocity[0],
+	                                      &ent->avelocity[0], bounce, 0.8f);
 
 	if (!body)
 		return false;
 
 	OT2_RemoveBody(ent);
 	ent->loot_phys_body = body;
+	ent->loot_phys_offset = offset;
 	ent->movetype = MOVETYPE_PHYSICS;
 	return true;
+}
+
+bool OT2_MakeRigidBox(edict_t *ent, const vec3_t &half, float mass, float bounce)
+{
+	return OT2_AddBody(ent, half, {}, mass, bounce);
+}
+
+bool OT2_MakeRigidModel(edict_t *ent, const char *model, const vec3_t &fallback_half, float mass, float bounce)
+{
+	vec3_t mins, maxs;
+
+	if (!ent || !OT2_HasPhysics())
+		return false;
+
+	if (!model || !ot2_import->ModelBounds || !ot2_import->ModelBounds(model, &mins[0], &maxs[0]))
+		return OT2_AddBody(ent, fallback_half, {}, mass, bounce);
+
+	const float scale = ent->s.scale > 0 ? ent->s.scale : 1.f;
+	vec3_t half = (maxs - mins) * (0.5f * scale);
+
+	// q2rpg: thin things (a data disc) still need some thickness to rest on
+	for (int32_t i = 0; i < 3; i++)
+		half[i] = std::max(half[i], 1.5f);
+
+	return OT2_AddBody(ent, half, (mins + maxs) * (0.5f * scale), mass, bounce);
 }
 
 void OT2_RemoveBody(edict_t *ent)
@@ -75,14 +114,15 @@ void OT2_RemoveBody(edict_t *ent)
 bool OT2_RunRigid(edict_t *ent)
 {
 	int32_t asleep = 0;
+	vec3_t middle;
 
 	if (!ot2_import || !ot2_import->PhysGetState ||
-	    !ot2_import->PhysGetState(ent->loot_phys_body, &ent->s.origin[0], &ent->s.angles[0], &ent->velocity[0],
-	                              &asleep))
+	    !ot2_import->PhysGetState(ent->loot_phys_body, &middle[0], &ent->s.angles[0], &ent->velocity[0], &asleep))
 	{
 		// q2rpg: its body is gone (a save was loaded, physics turned off): a new one where it
 		// lies, else the stock toss
 		ent->loot_phys_body = 0;
+		ent->loot_phys_offset = {};
 		ent->velocity = {};
 		ent->avelocity = {};
 
@@ -91,6 +131,9 @@ bool OT2_RunRigid(edict_t *ent)
 
 		return true;
 	}
+
+	// q2rpg: the origin, from the body's middle
+	ent->s.origin = middle - OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
 
 	// q2rpg: out of the map (slipped through a gap): gone
 	if (fabsf(ent->s.origin[0]) > 4096 || fabsf(ent->s.origin[1]) > 4096 || fabsf(ent->s.origin[2]) > 4096)
