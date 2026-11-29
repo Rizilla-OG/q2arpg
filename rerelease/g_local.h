@@ -3439,6 +3439,7 @@ struct edict_t
 	float loot_mshield_max;
 	int32_t loot_phys_body; // q2rpg: MOVETYPE_PHYSICS: its body in OpenTech2's physics world (not saved)
 	vec3_t loot_phys_offset; // q2rpg: the body's middle from the entity's origin, in its own turn (not saved)
+	vec3_t loot_phys_half; // q2rpg: the body's box, half each way (not saved)
 	gtime_t loot_mshield_hit;	// last hit (recharge delay)
 	// q2rpg: unstick (g_ai.cpp ai_run); transient, not saved
 	gtime_t loot_stuck_check;	// next progress check while running

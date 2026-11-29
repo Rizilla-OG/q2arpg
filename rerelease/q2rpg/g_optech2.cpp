@@ -71,6 +71,7 @@ static bool OT2_AddBody(edict_t *ent, const vec3_t &half, const vec3_t &offset, 
 	OT2_RemoveBody(ent);
 	ent->loot_phys_body = body;
 	ent->loot_phys_offset = offset;
+	ent->loot_phys_half = half;
 	ent->movetype = MOVETYPE_PHYSICS;
 	return true;
 }
@@ -144,13 +145,31 @@ bool OT2_RunRigid(edict_t *ent)
 	const vec3_t offset = OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
 	ent->s.origin = middle - offset;
 
-	// q2rpg: a pickup's touch box stays its size but is centred on the model as drawn, not on its
-	// origin (which a lying gun has off to one side)
+	// q2rpg: a pickup's touch box covers the whole item as it lies (a long gun flat on the floor sticks
+	// out of the stock 30 unit box) plus a step's margin, centred on the model as drawn, and reaches
+	// as high as a hovering item's did, so walking onto any part of it shows its card
 	if (ent->solid == SOLID_TRIGGER && !asleep)
 	{
-		const vec3_t half = (ent->maxs - ent->mins) * 0.5f;
-		ent->mins = offset - half;
-		ent->maxs = offset + half;
+		constexpr float margin = 12.f;
+		vec3_t reach{};
+
+		for (int32_t axis = 0; axis < 3; axis++)
+		{
+			vec3_t side{};
+			side[axis] = ent->loot_phys_half[axis];
+			const vec3_t turned = OT2_Rotate(ent->s.angles, side);
+			for (int32_t i = 0; i < 3; i++)
+				reach[i] += fabsf(turned[i]);
+		}
+
+		for (int32_t i = 0; i < 2; i++)
+		{
+			ent->mins[i] = offset[i] - std::max(reach[i] + margin, 15.f);
+			ent->maxs[i] = offset[i] + std::max(reach[i] + margin, 15.f);
+		}
+
+		ent->mins[2] = offset[2] - reach[2] - 4.f;
+		ent->maxs[2] = offset[2] + std::max(reach[2] + margin, 24.f);
 	}
 
 	// q2rpg: out of the map (slipped through a gap): gone
