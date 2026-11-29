@@ -8,6 +8,7 @@
 
 ### Changed
 
+- **Loot sparkles.** Every drop with a beam throws a little burst of sparks in its rarity colour now and then, more and more often the rarer it is, so a Legendary on the floor glitters like it should.
 - **Rarity beams rise out of the item, Borderlands style.** They are half as thick, and the rarer the drop the taller the beam: Uncommon and Rare stay short, Epic reaches higher, and a Legendary or Mythic beam stands two to three times taller than before, so a good drop is easy to spot across a room. On OpenTech2, where loot lies on its side, the beam starts from the middle of the item, and so does the spot where you pick it up.
 
 ## 0.9.11

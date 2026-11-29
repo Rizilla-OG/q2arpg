@@ -82,6 +82,31 @@ static void LootFx_PlaceRarityBeam(edict_t *beam, const edict_t *item)
 	gi.linkentity(beam);
 }
 
+// q2rpg: a little burst of sparks in the beam's colour at the item, now and then, like the glitter
+// around loot in Borderlands; rarer = more sparks, more often. A stock temp entity, so it shows on
+// every engine. Not for per-player coop drops (others would see sparks of loot they can't see).
+static void LootFx_RaritySparkle(edict_t *beam, const edict_t *item)
+{
+	static constexpr int32_t spark_counts[LOOT_RARITY_COUNT] = {0, 4, 6, 8, 12, 16};
+	const int32_t rarity = std::min<int32_t>(beam->count, LOOT_RARITY_COUNT - 1);
+
+	if (!spark_counts[rarity] || level.time < beam->timestamp || (item->svflags & (SVF_NOCLIENT | SVF_INSTANCED)))
+		return;
+
+	// Legendary and up every 0.4-0.7 s, the rest every 0.7-1.2 s
+	beam->timestamp = level.time + (rarity >= LOOT_RARITY_LEGENDARY ? random_time(400_ms, 700_ms)
+	                                                                : random_time(700_ms, 1200_ms));
+
+	const vec3_t base = beam->s.origin + vec3_t{crandom() * 4.f, crandom() * 4.f, 2.f};
+	gi.WriteByte(svc_temp_entity);
+	gi.WriteByte(TE_WELDING_SPARKS);
+	gi.WriteByte(spark_counts[rarity]);
+	gi.WritePosition(base);
+	gi.WriteDir({0, 0, 1});
+	gi.WriteByte((int32_t)(rarity_beam_colors[rarity] & 0xff)); // the beam's palette colour
+	gi.multicast(base, MULTICAST_PVS, false);
+}
+
 THINK(lootfx_rarity_beam_think)(edict_t *self)->void
 {
 	edict_t *item = self->owner;
@@ -94,6 +119,7 @@ THINK(lootfx_rarity_beam_think)(edict_t *self)->void
 	}
 
 	LootFx_PlaceRarityBeam(self, item); // follow tossed drops while they fall
+	LootFx_RaritySparkle(self, item);
 	self->nextthink = level.time + FRAME_TIME_MS;
 }
 
