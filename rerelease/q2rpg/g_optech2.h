@@ -72,7 +72,11 @@ void OT2_RadialPush(const vec3_t &center, float radius, float strength);
 
 void OT2_InitCvars();
 
-// q2rpg: OpenTech2's live editing (g_spawn.cpp)
+// q2rpg: a loot drop becomes a rigid body that tumbles and lands (stock when there's no physics);
+// gun: a gun's shape; still: placed loot, settles where it is
+void OT2_MakeRigidDrop(edict_t *drop, bool gun, bool still = false);
+
+// q2rpg: OpenTech2's live editing
 int32_t OT2_LiveSpawnedEntity(int32_t map_index);
 int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index);
 void OT2_LiveRemoveEntity(int32_t number);

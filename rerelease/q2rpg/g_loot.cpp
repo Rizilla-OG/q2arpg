@@ -2228,31 +2228,6 @@ static bool Loot_DropFiltered(loot_rarity_t rarity)
 	return (int32_t)rarity < std::clamp(owner->client->pers.loot_filter, 0, LOOT_FILTER_MAX);
 }
 
-// q2rpg: on OpenTech2 every loot drop is a rigid body: it tumbles out, bounces and lies where it
-// lands, like Borderlands loot, instead of hovering and spinning. The body is the size of the item's
-// model, so it rests on its widest face: guns on their side, a data disc flat. On the Steam engine
-// (no physics) the drop stays stock.
-static void Loot_MakeRigidDrop(edict_t *drop, bool gun, bool still = false)
-{
-	if (!drop || !OT2_HasPhysics())
-		return;
-
-	if (still)
-		drop->velocity = drop->avelocity = {}; // placed loot: it settles where the mapper put it
-	else
-	{
-		drop->avelocity = {crandom() * 300.f, crandom() * 400.f, crandom() * 300.f};
-		drop->s.angles[YAW] = frandom(360.f);
-	}
-
-	const char *model = drop->item ? drop->item->world_model : nullptr;
-
-	if (OT2_MakeRigidModel(drop, model, gun ? vec3_t{14.f, 4.f, 9.f} : vec3_t{9.f, 9.f, 4.f}, 30.f, 0.25f))
-		drop->s.effects &= ~(EF_ROTATE | EF_BOB);
-	else
-		drop->avelocity = {};
-}
-
 edict_t *Loot_SpawnDrop(edict_t *source, const loot_weapon_t &gun, bool from_player, bool apply_filter)
 {
 	if (apply_filter && !from_player && Loot_DropFiltered(gun.rarity))
@@ -2273,7 +2248,7 @@ edict_t *Loot_SpawnDrop(edict_t *source, const loot_weapon_t &gun, bool from_pla
 
 	Loot_ApplyVisuals(drop);
 
-	Loot_MakeRigidDrop(drop, true); // q2rpg: OpenTech2 physics
+	OT2_MakeRigidDrop(drop, true); // q2rpg: OpenTech2 physics
 
 	gi.linkentity(drop);
 	return drop;
@@ -2338,9 +2313,9 @@ THINK(Loot_PlacedGunThink)(edict_t *self)->void
 {
 	loot_drop_owner = nullptr; // shared, like map items
 	edict_t *drop = Loot_SpawnDrop(self, Loot_RollPlacedGun(self), false);
-	drop->velocity = {};                  // sits where the mapper put it
-	Loot_MakeRigidDrop(drop, true, true); // q2rpg: OpenTech2: its body at rest too
-	drop->owner = nullptr;                // q2rpg: self is freed next
+	drop->velocity = {};                 // sits where the mapper put it
+	OT2_MakeRigidDrop(drop, true, true); // q2rpg: OpenTech2: its body at rest too
+	drop->owner = nullptr;               // q2rpg: self is freed next
 	G_FreeEdict(self);
 }
 
@@ -2471,8 +2446,8 @@ THINK(Loot_PlacedShieldThink)(edict_t *self)->void
 	loot_drop_owner = nullptr;
 	edict_t *drop = Loot_SpawnShieldDrop(self, Loot_RollShield(Loot_PlacedRarity(self), Loot_ZoneLevel(), (uint32_t)mt_rand()), false);
 	drop->velocity = {};
-	Loot_MakeRigidDrop(drop, false, true); // q2rpg: OpenTech2: its body at rest too
-	drop->owner = nullptr;                 // q2rpg: self is freed next
+	OT2_MakeRigidDrop(drop, false, true); // q2rpg: OpenTech2: its body at rest too
+	drop->owner = nullptr;                // q2rpg: self is freed next
 	G_FreeEdict(self);
 }
 
@@ -2495,8 +2470,8 @@ THINK(Loot_PlacedGrenadeThink)(edict_t *self)->void
 	const loot_grenade_t grenade = Grenade_Roll(Loot_PlacedRarity(self), Loot_ZoneLevel(), (uint32_t)mt_rand(), self->style);
 	edict_t *drop = Grenade_SpawnDrop(self, grenade, false);
 	drop->velocity = {};
-	Loot_MakeRigidDrop(drop, false, true); // q2rpg: OpenTech2: its body at rest too
-	drop->owner = nullptr;                 // q2rpg: self is freed next
+	OT2_MakeRigidDrop(drop, false, true); // q2rpg: OpenTech2: its body at rest too
+	drop->owner = nullptr;                // q2rpg: self is freed next
 	G_FreeEdict(self);
 }
 
@@ -2532,7 +2507,7 @@ edict_t *Loot_SpawnShieldDrop(edict_t *source, const loot_shield_t &shield, bool
 	}
 
 	Loot_ApplyVisuals(drop);
-	Loot_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
+	OT2_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
 	gi.linkentity(drop);
 	return drop;
 }
@@ -2555,7 +2530,7 @@ edict_t *Grenade_SpawnDrop(edict_t *source, const loot_grenade_t &grenade, bool 
 	}
 
 	Loot_ApplyVisuals(drop);
-	Loot_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
+	OT2_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
 	gi.linkentity(drop);
 	return drop;
 }
@@ -2579,7 +2554,7 @@ edict_t *Relic_SpawnDrop(edict_t *source, const loot_relic_t &relic, bool from_p
 	}
 
 	Loot_ApplyVisuals(drop);
-	Loot_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
+	OT2_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
 	gi.linkentity(drop);
 	return drop;
 }
@@ -2603,7 +2578,7 @@ edict_t *ClassMod_SpawnDrop(edict_t *source, const loot_classmod_t &mod, bool fr
 	}
 
 	Loot_ApplyVisuals(drop);
-	Loot_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
+	OT2_MakeRigidDrop(drop, false); // q2rpg: OpenTech2 physics
 	gi.linkentity(drop);
 	return drop;
 }
@@ -4467,7 +4442,7 @@ void Loot_ChestDrops(const vec3_t &where, bool red_chest, edict_t *owner, edict_
 			ammo->velocity = {crandom() * 150.f, crandom() * 150.f, 250.f + frandom(150.f)};
 			ammo->svflags &= ~SVF_INSTANCED;
 			Loot_InstanceFor(ammo, owner);
-			Loot_MakeRigidDrop(ammo, false); // q2rpg: OpenTech2 physics
+			OT2_MakeRigidDrop(ammo, false); // q2rpg: OpenTech2 physics
 			gi.linkentity(ammo);
 			ammo_drops++;
 		}
