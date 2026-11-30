@@ -1820,22 +1820,36 @@ int32_t OT2_LiveSpawnedEntity(int32_t map_index)
 	return -1;
 }
 
-void OT2_LiveRemoveEntity(int32_t number)
+// q2rpg: a door or train linked to others by "team": left alone (freeing or respawning one would
+// break the team's chain) until the level reloads
+static bool OT2_LiveTeamed(const edict_t *ent)
 {
-	// never the world or a player
+	return ent->team || ent->teammaster || ent->teamchain;
+}
+
+// q2rpg: the edict live editing may remove or replace (never the world, a player or a teamed mover)
+static edict_t *OT2_LiveEditable(int32_t number)
+{
 	if (number <= (int32_t) game.maxclients || number >= (int32_t) globals.num_edicts)
-		return;
+		return nullptr;
 
 	edict_t *ent = &g_edicts[number];
+	return (ent->inuse && !OT2_LiveTeamed(ent)) ? ent : nullptr;
+}
 
-	if (!ent->inuse)
-		return;
-
-	// a living monster leaves the level's count
+static void OT2_LiveFree(edict_t *ent)
+{
+	// q2rpg: a living monster leaves the level's count
 	if ((ent->svflags & SVF_MONSTER) && !(ent->svflags & SVF_DEADMONSTER) && ent->health > 0 && level.total_monsters > 0)
 		level.total_monsters--;
 
 	G_FreeEdict(ent);
+}
+
+void OT2_LiveRemoveEntity(int32_t number)
+{
+	if (edict_t *ent = OT2_LiveEditable(number))
+		OT2_LiveFree(ent);
 }
 
 int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index)
@@ -1843,7 +1857,10 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 	if (!entity_text)
 		return -1;
 
-	OT2_LiveRemoveEntity(replace);
+	// q2rpg: a teamed mover stays as it is until the level reloads
+	if (replace > (int32_t) game.maxclients && replace < (int32_t) globals.num_edicts && g_edicts[replace].inuse &&
+		OT2_LiveTeamed(&g_edicts[replace]))
+		return replace;
 
 	const char *data = entity_text;
 	const char *token = COM_Parse(&data);
@@ -1851,7 +1868,19 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 	if (!data || token[0] != '{')
 		return -1;
 
-	edict_t *ent = G_Spawn();
+	// q2rpg: the replaced entity's slot is used again, so dragging or typing doesn't use up edicts
+	// (G_Spawn only reuses slots freed a while ago, and the editor keeps the game paused)
+	edict_t *ent;
+
+	if (edict_t *old = OT2_LiveEditable(replace))
+	{
+		OT2_LiveFree(old);
+		ent = old;
+		G_InitEdict(ent);
+	}
+	else
+		ent = G_Spawn();
+
 	ED_ParseEdict(data, ent);
 	ent->map_index = map_index >= 0 ? map_index + 1 : 0;
 
@@ -1866,7 +1895,8 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 	ent->gravityVector[0] = 0.0;
 	ent->gravityVector[1] = 0.0;
 	ent->gravityVector[2] = -1.0;
-	// no NG+ monster swap: what the editor places is what spawns
+	// q2rpg: no NG+ monster swap (what the editor places is what spawns); a new entity with a "team"
+	// key isn't joined to its team until the level reloads
 	ED_CallSpawn(ent);
 	st = {};
 
