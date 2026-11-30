@@ -71,3 +71,8 @@ void OT2_Push(edict_t *ent, const vec3_t &point, const vec3_t &dir, float speed)
 void OT2_RadialPush(const vec3_t &center, float radius, float strength);
 
 void OT2_InitCvars();
+
+// q2rpg: OpenTech2's live editing (g_spawn.cpp)
+int32_t OT2_LiveSpawnedEntity(int32_t map_index);
+int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index);
+void OT2_LiveRemoveEntity(int32_t number);

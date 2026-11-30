@@ -20,11 +20,25 @@ static void OT2_SetImport(const ot2_server_import_t *import)
 
 static const ot2_server_ext_t ot2_server_extension = {OT2_SERVER_EXT_VERSION, OT2_SetImport};
 
-// q2rpg: OpenTech2's name for the server extension ("optech2_server")
+// q2rpg: OpenTech2's live editing extension ("optech2_edit"); the layout must match its optech2_edit_ext_t
+struct ot2_edit_ext_t
+{
+	int32_t version; // 1
+	int32_t (*SpawnedEntity)(int32_t map_index);
+	int32_t (*SpawnEntity)(const char *entity_text, int32_t replace, int32_t map_index);
+	void (*RemoveEntity)(int32_t edict);
+};
+
+static const ot2_edit_ext_t ot2_edit_extension = {1, OT2_LiveSpawnedEntity, OT2_LiveSpawnEntity, OT2_LiveRemoveEntity};
+
+// q2rpg: OpenTech2's names for its extensions ("optech2_server", "optech2_edit")
 OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 {
 	if (name && !strcmp(name, "optech2_server"))
 		return (void *)&ot2_server_extension;
+
+	if (name && !strcmp(name, "optech2_edit"))
+		return (void *)&ot2_edit_extension;
 
 	return nullptr;
 }

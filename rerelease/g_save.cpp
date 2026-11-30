@@ -1340,6 +1340,7 @@ SAVE_STRUCT_START
 	FIELD_AUTO(dmg_radius),
 	FIELD_AUTO(sounds),
 	FIELD_AUTO(count),
+	FIELD_AUTO(map_index), // q2rpg: OpenTech2 live editing
 		
 	FIELD_AUTO(chain),
 	FIELD_AUTO(enemy),

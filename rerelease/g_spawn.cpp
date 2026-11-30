@@ -1236,6 +1236,7 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
 
 	ent = nullptr;
 	inhibit = 0;
+	int32_t map_number = 0; // q2rpg: each map entity's place in the text, for OpenTech2's live editing
 
 	// reserve some spots for dead player bodies for coop / deathmatch
 	InitBodyQue();
@@ -1257,6 +1258,7 @@ void SpawnEntities(const char *mapname, const char *entities, const char *spawnp
 		else
 			ent = G_Spawn();
 		entities = ED_ParseEdict(entities, ent);
+		ent->map_index = ++map_number; // q2rpg: its place + 1
 
 		// remove things (except the world) from different skill levels or deathmatch
 		if (ent != g_edicts)
@@ -1798,4 +1800,79 @@ void SP_worldspawn(edict_t *ent)
 		gi.configstring(CONFIG_COOP_RESPAWN_STRING + 3, "$g_coop_respawn_waiting");
 		gi.configstring(CONFIG_COOP_RESPAWN_STRING + 4, "$g_coop_respawn_no_lives");
 	}
+}
+
+// q2rpg: OpenTech2's live editing (g_optech2.cpp hands these to the engine): the in-game editor's
+// changes reach the running level through them. Map entities are numbered by their place in the
+// entity text the level spawned from, 0 for the world.
+
+int32_t OT2_LiveSpawnedEntity(int32_t map_index)
+{
+	if (map_index < 0)
+		return -1;
+	if (map_index == 0)
+		return 0;
+
+	for (uint32_t i = game.maxclients + 1; i < globals.num_edicts; i++)
+		if (g_edicts[i].inuse && g_edicts[i].map_index == map_index + 1)
+			return (int32_t) i;
+
+	return -1;
+}
+
+void OT2_LiveRemoveEntity(int32_t number)
+{
+	// never the world or a player
+	if (number <= (int32_t) game.maxclients || number >= (int32_t) globals.num_edicts)
+		return;
+
+	edict_t *ent = &g_edicts[number];
+
+	if (!ent->inuse)
+		return;
+
+	// a living monster leaves the level's count
+	if ((ent->svflags & SVF_MONSTER) && !(ent->svflags & SVF_DEADMONSTER) && ent->health > 0 && level.total_monsters > 0)
+		level.total_monsters--;
+
+	G_FreeEdict(ent);
+}
+
+int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index)
+{
+	if (!entity_text)
+		return -1;
+
+	OT2_LiveRemoveEntity(replace);
+
+	const char *data = entity_text;
+	const char *token = COM_Parse(&data);
+
+	if (!data || token[0] != '{')
+		return -1;
+
+	edict_t *ent = G_Spawn();
+	ED_ParseEdict(data, ent);
+	ent->map_index = map_index >= 0 ? map_index + 1 : 0;
+
+	if (G_InhibitEntity(ent))
+	{
+		G_FreeEdict(ent);
+		st = {};
+		return -1;
+	}
+
+	ent->spawnflags &= ~SPAWNFLAG_EDITOR_MASK;
+	ent->gravityVector[0] = 0.0;
+	ent->gravityVector[1] = 0.0;
+	ent->gravityVector[2] = -1.0;
+	// no NG+ monster swap: what the editor places is what spawns
+	ED_CallSpawn(ent);
+	st = {};
+
+	if (!ent->inuse)
+		return -1;
+
+	ent->s.renderfx |= RF_IR_VISIBLE;
+	return (int32_t) (ent - g_edicts);
 }
