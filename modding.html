@@ -74,6 +74,8 @@
       <tr><td><code>target_loot_drop</code></td><td>Drops a gun each time it's triggered: buttons, secrets, puzzle rewards.</td></tr>
       <tr><td><code>target_ngplus</code></td><td>Ends the campaign like beating the final boss, then starts New Game+.</td></tr>
       <tr><td><code>monster_loot_random</code></td><td>Becomes a random monster when the map loads. <code>loot_monsters</code> picks the pool (e.g. <code>monster_gunner;monster_berserk</code>); <code>loot_drop 1</code> or any of <code>loot_rarity</code>, <code>loot_weapon</code>, <code>loot_unique</code> adds a guaranteed gun. Every monster key works on it.</td></tr>
+      <tr><td><code>misc_spawn_zone</code></td><td>A box (its <code>mins</code> and <code>maxs</code> keys around its origin) that spawns monsters on its floor: <code>monsters</code> (separated by <code>;</code>), <code>count</code> alive at once, <code>total</code> in all (0: no end), <code>wait</code> seconds between them; fires its <code>target</code> when the total is spawned and dead; triggering it turns it on and off.</td></tr>
+      <tr><td><code>loot_zone</code></td><td>A box where kills drop better loot: <code>luck</code> (default 1, an Alpha is 1.5) and <code>droprate</code> (multiplier, default 1.5; 0 = no drops).</td></tr>
     </table>
   </div>
 </section>
