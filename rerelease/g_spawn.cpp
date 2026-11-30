@@ -1824,7 +1824,8 @@ int32_t OT2_LiveSpawnedEntity(int32_t map_index)
 // break the team's chain) until the level reloads
 static bool OT2_LiveTeamed(const edict_t *ent)
 {
-	return ent->team || ent->teammaster || ent->teamchain;
+	// q2rpg: a lone door is its own team master: that's not a team
+	return ent->team || (ent->teammaster && ent->teammaster != ent) || ent->teamchain;
 }
 
 // q2rpg: the edict live editing may remove or replace (never the world, a player or a teamed mover)
@@ -1839,9 +1840,26 @@ static edict_t *OT2_LiveEditable(int32_t number)
 
 static void OT2_LiveFree(edict_t *ent)
 {
-	// q2rpg: a living monster leaves the level's count
-	if ((ent->svflags & SVF_MONSTER) && !(ent->svflags & SVF_DEADMONSTER) && ent->health > 0 && level.total_monsters > 0)
+	// q2rpg: a living monster the level counted (as monster_start does) leaves the count
+	if ((ent->svflags & SVF_MONSTER) && !(ent->svflags & SVF_DEADMONSTER) && ent->health > 0 &&
+		!(ent->monsterinfo.aiflags & AI_DO_NOT_COUNT) && !ent->spawnflags.has(SPAWNFLAG_MONSTER_DEAD) &&
+		level.total_monsters > 0)
 		level.total_monsters--;
+
+	// q2rpg: helpers it spawned go with it: a door's or a lift's touch trigger, its projectiles in flight
+	for (uint32_t i = game.maxclients + 1; i < globals.num_edicts; i++)
+	{
+		edict_t *other = &g_edicts[i];
+
+		if (other == ent || !other->inuse || other->client || other->map_index)
+			continue;
+
+		if (other->owner == ent || (other->enemy == ent && other->solid == SOLID_TRIGGER && !(other->svflags & SVF_MONSTER)))
+		{
+			G_FreeEdict(other);
+			other->freetime = {}; // q2rpg: reusable at once (the editor keeps the game paused)
+		}
+	}
 
 	G_FreeEdict(ent);
 }
@@ -1887,6 +1905,7 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 	if (G_InhibitEntity(ent))
 	{
 		G_FreeEdict(ent);
+		ent->freetime = {}; // q2rpg: reusable at once, so dragging it doesn't use up slots
 		st = {};
 		return -1;
 	}
@@ -1901,7 +1920,10 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 	st = {};
 
 	if (!ent->inuse)
+	{
+		ent->freetime = {}; // q2rpg: it removed itself (a light with no name): its slot is reusable at once
 		return -1;
+	}
 
 	ent->s.renderfx |= RF_IR_VISIBLE;
 	return (int32_t) (ent - g_edicts);
