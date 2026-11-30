@@ -2764,6 +2764,8 @@ static void Loot_MonsterDropRoll(edict_t *monster)
 	float luck = hp / 400.f + g_loot_rarity_bonus->value + Loot_ZoneLuck() + NGPlus_LuckBonus() + Relic_LuckBonus(loot_drop_owner); // q2rpg: Fortune relic
 	if (monster->loot_elite)
 		luck += 1.5f;
+	float zone_droprate = 1.f;
+	Loot_ZoneBoost(monster, luck, zone_droprate); // q2rpg: loot_zone
 	int32_t count;
 
 	if (const loot_boss_info_t *boss_info = Loot_BossInfo(monster))
@@ -2787,6 +2789,7 @@ static void Loot_MonsterDropRoll(edict_t *monster)
 
 		chance *= NGPlus_DropMult();                      // Bounty
 		chance *= Loot_MapMult(level.loot_droprate_mult); // mapper's worldspawn loot_droprate
+		chance *= zone_droprate;                          // loot_zone the monster died in
 
 		count = (int32_t)chance;
 		if (frandom() < chance - count)

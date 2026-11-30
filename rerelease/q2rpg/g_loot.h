@@ -192,7 +192,8 @@ float Loot_PistolClickMs(edict_t *ent);           // q2rpg: semi-auto pistol cli
 constexpr float LOOT_PISTOL_CRIT_BONUS = 0.75f;
 float Loot_CritMult(const loot_weapon_t &gun); // headshot multiplier incl. the pistol bonus
 float Loot_MonsterBaseHealth(const edict_t *monster);
-float Loot_MapMult(float value); // a worldspawn multiplier key, 1 when unset
+float Loot_MapMult(float value);                                           // a worldspawn multiplier key, 1 when unset
+void Loot_ZoneBoost(const edict_t *monster, float &luck, float &droprate); // loot_zone boxes the monster died in
 void Loot_RaiseToLevel(client_persistant_t &pers, int32_t target);
 bool Loot_IsBossTier(const edict_t *monster); // 1000+ base health, or a mapper loot_boss key
 void Loot_DeathSpawn(edict_t *monster);       // death hook: maybe spawn 1-3 more of its kind

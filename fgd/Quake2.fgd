@@ -336,6 +336,26 @@
     ]
 ]
 
+// Q2ARPG: box volume zones (OpenTech2's in-game editor places them with no compile; the box is mins/maxs around the origin)
+@PointClass base(EditorFlags, Targetable, Target) color(255 128 0) size(-32 -32 -32, 32 32 32) = misc_spawn_zone : "Q2ARPG: spawns monsters on the floor inside its box (mins/maxs keys)"
+[
+    spawnflags(Flags) = [ 1 : "Start off" : 0 ]
+    mins(string) : "Box low corner" : "-32 -32 -32" : "Box corner below and behind the origin, e.g. -128 -128 0"
+    maxs(string) : "Box high corner" : "32 32 32" : "Box corner above and ahead of the origin, e.g. 128 128 64"
+    monsters(string) : "Monsters" : "monster_soldier" : "Classnames to pick from, separated by ;"
+    count(integer) : "Alive at once" : 3 : "How many of its monsters can be alive at once"
+    total(integer) : "Total" : 0 : "How many it spawns in all; 0 = no end"
+    wait(float) : "Seconds between spawns" : 5
+]
+
+@PointClass base(EditorFlags) color(255 204 0) size(-32 -32 -32, 32 32 32) = loot_zone : "Q2ARPG: monsters that die inside its box (mins/maxs keys) drop better loot"
+[
+    mins(string) : "Box low corner" : "-32 -32 -32" : "Box corner below and behind the origin"
+    maxs(string) : "Box high corner" : "32 32 32" : "Box corner above and ahead of the origin"
+    luck(float) : "Luck" : 1 : "Added to the rarity roll of kills inside it (an Alpha adds 1.5)"
+    droprate(float) : "Drop rate" : "1.5" : "Multiplies the drop chance of kills inside it; 0 = no drops"
+]
+
 // Q2ARPG: drops a gun each time it's triggered
 @PointClass base(EditorFlags, Targetable) color(232 80 42) size(-8 -8 -8, 8 8 8) = target_loot_drop : "Q2ARPG: drops a gun when triggered"
 [

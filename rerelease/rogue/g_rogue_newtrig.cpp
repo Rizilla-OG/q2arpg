@@ -126,7 +126,8 @@ void SP_trigger_teleport(edict_t *self)
 	if (self->s.angles)
 		G_SetMovedir(self->s.angles, self->movedir);
 
-	gi.setmodel(self, self->model);
+	if (self->model) // q2rpg: or a box volume (mins/maxs keys)
+		gi.setmodel(self, self->model);
 	gi.linkentity(self);
 }
 

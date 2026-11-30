@@ -1397,6 +1397,12 @@ SAVE_STRUCT_START
 	FIELD_AUTO(loot_map_boss_arch_mask), // q2rpg
 	FIELD_AUTO(loot_mark_end), // q2rpg
 	FIELD_AUTO(loot_death_spawned), // q2rpg
+	FIELD_LEVEL_STRING(zone_monsters), // q2rpg
+	FIELD_AUTO(zone_total), // q2rpg
+	FIELD_AUTO(zone_spawned), // q2rpg
+	FIELD_AUTO(spawn_zone), // q2rpg
+	FIELD_AUTO(zone_luck), // q2rpg
+	FIELD_AUTO(zone_droprate), // q2rpg
 	FIELD_AUTO(loot_revived), // q2rpg
 	FIELD_AUTO(loot_hit_crit), // q2rpg
 	FIELD_AUTO(loot_hit_arch), // q2rpg

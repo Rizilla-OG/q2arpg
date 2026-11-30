@@ -82,6 +82,36 @@ the normal random XP, cash and loot.
 Give it room for the biggest monster in its list (the editor box fits the default pool's biggest, the gladiator). Flying monsters work if you
 list them, but the default pool is ground-only.
 
+### Box zones: `misc_spawn_zone` and `loot_zone` (point)
+
+Both are a box: its `mins` and `maxs` keys are the corners around its origin,
+e.g. `-128 -128 0` and `128 128 96`. In OpenTech2's in-game editor (F8) you
+place them with no compile and drag the box's faces; in TrenchBroom, type the
+two keys.
+
+`misc_spawn_zone` spawns monsters on the floor inside its box, with the
+teleport flash.
+
+| Key | Values |
+|---|---|
+| `monsters` | Monsters to pick from, separated by `;` (default `monster_soldier`). |
+| `count` | How many of its monsters can be alive at once (default 3). |
+| `total` | How many it spawns in all; 0 (default) never stops. |
+| `wait` | Seconds between spawns (default 5). |
+| `target` | Fired once its total has spawned and all of them are dead. |
+| `targetname` | Triggering it turns it on and off. Spawn flag 1 (Start off) waits for that. |
+
+A zone with no `total` keeps refilling, so its monsters keep dropping loot:
+give it a `total` unless you want a farm.
+
+`loot_zone` makes kills inside its box drop better loot. `luck` (default 1) is
+added to the rarity roll, like an Alpha's 1.5; `droprate` (default 1.5)
+multiplies the drop chance, and `0` means kills there drop no loot. Zones that
+overlap add up.
+
+Triggers work as boxes too: a `trigger_multiple` (or any trigger) with `mins`
+and `maxs` keys and no brushes fires from that box.
+
 ## Map and campaign keys
 
 | Entity | Key | Effect |

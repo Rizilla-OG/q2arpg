@@ -121,6 +121,8 @@ void SP_item_loot_chest(edict_t *self); // q2rpg
 void SP_target_loot_drop(edict_t *self); // q2rpg
 void SP_monster_loot_random(edict_t *self); // q2rpg
 void SP_target_ngplus(edict_t *self); // q2rpg
+void SP_misc_spawn_zone(edict_t *self); // q2rpg: box volume zones
+void SP_loot_zone(edict_t *self); // q2rpg
 void SP_misc_blackhole(edict_t *self);
 void SP_misc_eastertank(edict_t *self);
 void SP_misc_easterchick(edict_t *self);
@@ -338,6 +340,8 @@ static const std::initializer_list<spawn_t> spawns = {
 	{ "item_loot_grenade", SP_item_loot_grenade }, // q2rpg
 	{ "item_loot_chest", SP_item_loot_chest }, // q2rpg
 	{ "target_loot_drop", SP_target_loot_drop }, // q2rpg
+	{ "misc_spawn_zone", SP_misc_spawn_zone }, // q2rpg
+	{ "loot_zone", SP_loot_zone }, // q2rpg
 	{ "monster_loot_random", SP_monster_loot_random }, // q2rpg
 	{ "target_ngplus", SP_target_ngplus }, // q2rpg
 	{ "misc_blackhole", SP_misc_blackhole },
@@ -707,6 +711,10 @@ static const std::initializer_list<field_t> entity_fields = {
 	FIELD_AUTO(accel),
 	FIELD_AUTO(decel),
 	FIELD_AUTO(target),
+	FIELD_AUTO_NAMED("monsters", zone_monsters), // q2rpg: misc_spawn_zone
+	FIELD_AUTO_NAMED("total", zone_total), // q2rpg: misc_spawn_zone
+	FIELD_AUTO_NAMED("luck", zone_luck), // q2rpg: loot_zone
+	FIELD_AUTO_NAMED("droprate", zone_droprate), // q2rpg: loot_zone
 	FIELD_AUTO(targetname),
 	FIELD_AUTO(pathtarget),
 	FIELD_AUTO(deathtarget),

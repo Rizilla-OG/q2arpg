@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+### Added
+
+- **Monster spawn zones and loot zones for mappers.** Two new map entities, each a box: `misc_spawn_zone` spawns monsters on the floor inside it (which ones, how many at once, how many in all), and `loot_zone` makes monsters that die inside it drop better loot, or none. On OpenTech2 you can place them and drag their boxes in the in-game editor with no compile, and triggers can be plain boxes there too. See MODDING.md.
+
 ### Fixed
 
 - Auras no longer leave a glowing copy of you standing where you died or at the end-of-level screen, and no longer show a frozen second copy for a moment after a co-op respawn or save load.

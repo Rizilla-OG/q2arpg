@@ -3426,6 +3426,12 @@ struct edict_t
 	const char *loot_map_boss_weapons; // q2rpg: mapper key loot_boss_weapons "Rail Rifle;Rocket Launcher"
 	gtime_t loot_mark_end;		// q2rpg: Tick Tock mark (takes +25% damage)
 	bool loot_death_spawned;	// q2rpg: spawned by another monster's death; never spawns more
+	const char *zone_monsters;	// q2rpg: misc_spawn_zone, the classnames it picks from
+	int32_t zone_total;			// q2rpg: misc_spawn_zone, monsters it spawns in all (0 = no end)
+	int32_t zone_spawned;		// q2rpg: misc_spawn_zone, spawned so far
+	edict_t *spawn_zone;		// q2rpg: a monster: the misc_spawn_zone that spawned it
+	float zone_luck;			// q2rpg: loot_zone, luck added to kills inside it
+	float zone_droprate;		// q2rpg: loot_zone, drop chance multiplier for kills inside it
 	bool loot_revived;			// q2rpg: brought back by a medic; its second death pays nothing
 	bool loot_hit_crit;			// q2rpg: last player hit while alive was a headshot
 	int32_t loot_hit_arch;		// q2rpg: archetype + 1 of the gun behind the last player hit (0 = none)
