@@ -77,6 +77,8 @@ add_custom_target(deploy
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:game> "${Q2_GAME_DIR}/${Q2_MOD_NAME}/"
 	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/../mod/${Q2_MOD_NAME}" "${Q2_GAME_DIR}/${Q2_MOD_NAME}"
 	COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/../README.md" "${CMAKE_CURRENT_SOURCE_DIR}/../CHANGELOG.md" "${Q2_GAME_DIR}/${Q2_MOD_NAME}/"
+	# q2rpg: the entity definitions too, as in the release zip (OpenTech2's in-game editor reads fgd/*.fgd)
+	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/../fgd" "${Q2_GAME_DIR}/${Q2_MOD_NAME}/fgd"
 	DEPENDS game
 	COMMENT "Deploying to ${Q2_GAME_DIR}/${Q2_MOD_NAME}")
 
