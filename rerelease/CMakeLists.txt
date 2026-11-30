@@ -93,6 +93,9 @@ add_custom_target(release
 	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/../README.md" "${CMAKE_CURRENT_SOURCE_DIR}/../CHANGELOG.md" "${CMAKE_CURRENT_SOURCE_DIR}/../LICENSE.txt" "${CMAKE_CURRENT_SOURCE_DIR}/../MODDING.md" "${Q2RPG_STAGE}/${Q2_MOD_NAME}/"
 	COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/../fgd" "${Q2RPG_STAGE}/${Q2_MOD_NAME}/fgd"
 	COMMAND ${CMAKE_COMMAND} -E copy "${CMAKE_CURRENT_SOURCE_DIR}/../mapsrc/q2rpg_example.map" "${Q2RPG_STAGE}/${Q2_MOD_NAME}/fgd/"
+	# q2rpg: the Linux game library for OpenTech2 (built with OpenTech2's tools/rerelease/stock_game), when given:
+	# -DQ2RPG_LINUX_GAME=/path/to/game_x64.so
+	COMMAND ${CMAKE_COMMAND} -E $<IF:$<BOOL:${Q2RPG_LINUX_GAME}>,copy,true> ${Q2RPG_LINUX_GAME} $<$<BOOL:${Q2RPG_LINUX_GAME}>:${Q2RPG_STAGE}/${Q2_MOD_NAME}/>
 	COMMAND ${CMAKE_COMMAND} -E rm -f "${Q2RPG_ZIP}"
 	COMMAND ${CMAKE_COMMAND} -E chdir "${Q2RPG_STAGE}" ${CMAKE_COMMAND} -E tar cf "${Q2RPG_ZIP}" --format=zip "${Q2_MOD_NAME}"
 	DEPENDS game
