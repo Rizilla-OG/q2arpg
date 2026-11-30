@@ -6,6 +6,7 @@
 
 - **Real physics on OpenTech2.** When you play Q2ARPG on OpenTech2 (an open Quake II engine that runs re-release mods), gibs, debris and all loot are real objects: guns, shields, grenade mods, relics, class mods and chest ammo tumble out of enemies, chests and your own hands, bounce, roll and lie where they land, guns on their side, like loot in Borderlands, instead of hovering and spinning. They fly off from explosions, jump when you shoot them, and get carried by lifts and pushed by doors. Loot placed in a map settles where it was put. Cash still flies to you as before. `g_physics 0` turns it off. On the Steam version of Quake II nothing changes.
 - **Q2ARPG's entities in OpenTech2's map editor.** OpenTech2's in-game editor reads the mod's entity definitions (`fgd/Quake2.fgd`, the TrenchBroom file), so on OpenTech2 every Q2ARPG map key, like the map modifier, vendor and loot chest settings on the world, shows up with its own dropdown and help text.
+- **Live map editing on OpenTech2.** In OpenTech2's in-game editor, moving, changing, adding or deleting a monster, item or anything else on a Q2ARPG map changes the running level right away: the real monster moves as you drag it. On the Steam version nothing changes.
 
 ### Changed
 

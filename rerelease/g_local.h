@@ -3320,6 +3320,7 @@ struct edict_t
 	const char *healthtarget;
 	const char *itemtarget; // [Paril-KEX]
 	const char *combattarget;
+	int32_t map_index; // q2rpg: its place in the level's entity text + 1 (0: not from the map), for OpenTech2's live editing
 	edict_t	*target_ent;
 
 	float  speed, accel, decel;
