@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+### Plans
+
+- **Where Q2ARPG is headed.** Q2ARPG stays one mod for both engines: the Steam version of Quake II and OpenTech2, with OpenTech2's extras (physics, the live map editor) switching on only there. Later, Q2ARPG becomes the base of a full game of its own, made only for OpenTech2, in its own project. When that happens, Q2ARPG keeps going as a free mod for both engines, and fixes made for the game come back to it.
+
 ### Added
 
 - **Monster spawn zones and loot zones for mappers.** Two new map entities, each a box: `misc_spawn_zone` spawns monsters on the floor inside it (which ones, how many at once, how many in all), and `loot_zone` makes monsters that die inside it drop better loot, or none. On OpenTech2 you can place them and drag their boxes in the in-game editor with no compile, and triggers can be plain boxes there too. See MODDING.md.
