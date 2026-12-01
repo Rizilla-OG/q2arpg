@@ -2,6 +2,9 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: loot chests glow their colour,** red chests red and white chests white, in place of their
+  shells.
+
 - **On OpenTech2: shield effects.** A shielded monster's hex energy skin flashes where you hit it, shatters
   when the shield breaks, and shimmers faintly while it recharges (in place of the blue shell flash, which the
   Steam version keeps).

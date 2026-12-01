@@ -472,7 +472,8 @@ enum ot2_fx_t : int32_t
 	OT2_FX_DISSOLVE = 4,
 	OT2_FX_GLOW = 7,
 	OT2_FX_SHIELD = 8,
-	OT2_FX_SHIELD_BREAK = 9
+	OT2_FX_SHIELD_BREAK = 9,
+	OT2_FX_PAINT = 10
 };
 
 constexpr gtime_t OT2_SHIELD_BREAK_TIME = 500_ms; // the break's crackle
@@ -517,6 +518,16 @@ bool OT2_UpdateNetFields(edict_t *ent)
 
 	if (!(ent->svflags & SVF_MONSTER))
 	{
+		// q2rpg: loot chests glow red (rare) or white (common) in place of their shell (g_chest.cpp)
+		if (ent->classname && !strcmp(ent->classname, "loot_chest"))
+		{
+			ent->s.effects &= ~EF_COLOR_SHELL;
+			ent->s.renderfx &= ~(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE);
+			ent->ot2_fx = OT2_Fx(OT2_FX_PAINT, 1.f);
+			ent->ot2_fx_color = ent->style == 1 ? 0xff1a1a : 0xffffff;
+			return false;
+		}
+
 		if (Loot_IsLootItem(ent))
 		{
 			const int32_t rarity = std::clamp((int32_t)Loot_ItemRarity(ent), 0, 5);
