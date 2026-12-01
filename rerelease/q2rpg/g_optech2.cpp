@@ -469,8 +469,12 @@ enum ot2_fx_t : int32_t
 	OT2_FX_FROZEN = 1,
 	OT2_FX_BURNING = 2,
 	OT2_FX_SHOCK = 3,
-	OT2_FX_DISSOLVE = 4
+	OT2_FX_DISSOLVE = 4,
+	OT2_FX_GLOW = 7
 };
+
+// q2rpg: floor loot glows in its rarity's colour (common doesn't)
+static const int32_t ot2_rarity_glow[] = {0, 0x40ff40, 0x3d8bff, 0xb048ff, 0xff9a1f, 0x30ffe8};
 
 constexpr gtime_t OT2_CORPSE_LINGER = 8_sec;  // q2rpg: a corpse stays whole this long
 constexpr float OT2_CORPSE_DISSOLVE_S = 1.5f; // q2rpg: then dissolves over this many seconds
@@ -503,8 +507,24 @@ bool OT2_UpdateNetFields(edict_t *ent)
 	ent->ot2_loot_bar = 0;
 	ent->ot2_loot_foe = 0;
 
-	if (!ot2_netfields_on || !(ent->svflags & SVF_MONSTER))
+	if (!ot2_netfields_on)
 		return false;
+
+	if (!(ent->svflags & SVF_MONSTER))
+	{
+		if (Loot_IsLootItem(ent))
+		{
+			const int32_t rarity = std::clamp((int32_t)Loot_ItemRarity(ent), 0, 5);
+
+			if (ot2_rarity_glow[rarity])
+			{
+				ent->ot2_fx = OT2_Fx(OT2_FX_GLOW, 1.f);
+				ent->ot2_fx_color = ot2_rarity_glow[rarity];
+			}
+		}
+
+		return false;
+	}
 
 	if (Loot_IsLiveMonster(ent))
 	{

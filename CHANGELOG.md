@@ -2,6 +2,9 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: loot glows in its rarity colour** (uncommon green, rare blue, epic purple, legendary orange,
+  mythic cyan), alongside the rarity beam.
+
 - **On OpenTech2: Borderlands-style monster bars.** Every monster in sight within about 1000 units shows its
   health and shield bars, fading in as you get near; the one you aim at or just hit keeps the full plate with
   its level and tag. A monster behind a wall has no bar, unless it's after you. On the Steam version, the
