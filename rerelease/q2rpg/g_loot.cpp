@@ -4239,7 +4239,8 @@ bool Loot_CheatCheck(edict_t *ent)
 
 	if (!developer->integer)
 	{
-		gi.LocClient_Print(ent, PRINT_HIGH, "That's a dev command: set developer 1 first\n");
+		// looks like any unknown command, so players don't learn the dev commands are there
+		gi.LocClient_Print(ent, PRINT_HIGH, "invalid game command \"{}\"\n", gi.argv(0));
 		return false;
 	}
 
