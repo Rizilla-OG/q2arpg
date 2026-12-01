@@ -10,7 +10,7 @@
 // q2rpg: the struct layout must match OpenTech2's optech2_server_import_t
 // (common/header/optech2_ext.h), version 4. Functions the mod doesn't use are
 // typed loosely; only their place in the table matters. Version 5 adds ModelBounds.
-constexpr int32_t OT2_SERVER_EXT_VERSION = 6;
+constexpr int32_t OT2_SERVER_EXT_VERSION = 7;
 
 struct ot2_server_import_t
 {
@@ -34,6 +34,7 @@ struct ot2_server_import_t
 	// version 6: text floating at a point (damage numbers), drawn by OpenTech2's clients: player a client
 	// number (0-based) or -1 for everyone who can see it; style a name from its world text styles
 	void (*WorldText)(int32_t player, const float *origin, const char *text, const char *style);
+	void (*Explosion)(const float *origin, int32_t type, int32_t color, float scale); // version 7
 };
 
 struct ot2_server_ext_t
@@ -124,6 +125,10 @@ bool OT2_EffectShaders();
 // q2rpg: floating text at pos (OpenTech2's world text: exact damage numbers, one per hit, hidden behind walls);
 // to: that player only, nullptr for everyone who can see it. False without OpenTech2 (use the stats instead).
 bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style);
+
+// q2rpg: an explosion of temp entity type in a colour (0xRRGGBB, 0 fire's own) and size, on OpenTech2 (it sends
+// the plain temp entity to other clients itself); false when the engine hasn't it (write the temp entity)
+bool OT2_Explosion(const vec3_t &pos, int32_t type, int32_t color, float scale);
 
 // q2rpg: OpenTech2's client effects extension (optech2_fx, version 13): the mod hands every effect back to the
 // engine, and gets the engine's calls for reading other entities' net fields (the monster bars). The import

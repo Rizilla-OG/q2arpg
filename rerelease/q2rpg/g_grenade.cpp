@@ -394,10 +394,8 @@ static void Grenade_Detonate(edict_t *self)
 		}
 	}
 
-	gi.WriteByte(svc_temp_entity);
-	gi.WriteByte(self->waterlevel ? TE_GRENADE_EXPLOSION_WATER : (self->groundentity ? TE_GRENADE_EXPLOSION : TE_ROCKET_EXPLOSION));
-	gi.WritePosition(self->s.origin);
-	gi.multicast(self->s.origin, MULTICAST_PHS, false);
+	Loot_Blast(self->s.origin, self->waterlevel ? TE_GRENADE_EXPLOSION_WATER : (self->groundentity ? TE_GRENADE_EXPLOSION : TE_ROCKET_EXPLOSION),
+	           stats.element); // q2rpg: in its element's colour on OpenTech2
 }
 
 static void Grenade_Blast(edict_t *self)
