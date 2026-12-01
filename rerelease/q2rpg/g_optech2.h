@@ -80,3 +80,36 @@ void OT2_MakeRigidDrop(edict_t *drop, bool gun, bool still = false);
 int32_t OT2_LiveSpawnedEntity(int32_t map_index);
 int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index);
 void OT2_LiveRemoveEntity(int32_t number);
+
+// q2rpg: net fields (OpenTech2's optech2_netfields extension, common/header/optech2_ext.h): edict members
+// the engine sends to clients with each entity. Layouts must match; types as optech2_netfield_type_t.
+constexpr int32_t OT2_NETFIELDS_EXT_VERSION = 1;
+enum ot2_netfield_type_t : int32_t
+{
+	OT2_NETFIELD_INT8 = 1,
+	OT2_NETFIELD_UINT8,
+	OT2_NETFIELD_INT16,
+	OT2_NETFIELD_UINT16,
+	OT2_NETFIELD_INT32,
+	OT2_NETFIELD_UINT32,
+	OT2_NETFIELD_FLOAT
+};
+
+struct ot2_netfield_t
+{
+	const char *name;
+	int32_t type;
+	int32_t offset;
+};
+
+struct ot2_netfields_ext_t
+{
+	int32_t version;
+	int32_t num_fields;
+	const ot2_netfield_t *fields;
+};
+
+// q2rpg: every frame, each entity's net fields: its effect shader (elements, a corpse dissolving) and a
+// monster's bars. A corpse that has dissolved is freed.
+// Returns true when it freed the entity (skip the rest of its frame).
+bool OT2_UpdateNetFields(edict_t *ent);

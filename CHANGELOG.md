@@ -2,6 +2,12 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: elements show on monsters.** A frozen monster turns to ice, a burning one chars with
+  flames crawling up it, shocked ones crackle with arcs, corrosive ones burn acid green, and chilled ones frost
+  over lightly (OpenTech2's effect shaders; the Steam version keeps its coloured shells).
+- **On OpenTech2: corpses dissolve.** A dead monster lies there for 8 seconds, then burns away over a second and
+  a half (`g_corpse_dissolve 0` keeps them).
+
 - **Elemental tracers start at the gun.** A shot's coloured tracer used to start beside your eyes, so it
   seemed to come from under the screen (or its middle) and jump about when you turned; it now runs from the
   barrel's tip to what you hit.

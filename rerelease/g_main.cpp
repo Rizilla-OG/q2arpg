@@ -930,6 +930,9 @@ inline void G_RunFrame_(bool main_loop)
 		if (!(ent->s.renderfx & RF_BEAM))
 			ent->s.old_origin = ent->s.origin;
 
+		if (OT2_UpdateNetFields(ent)) // q2rpg: OpenTech2's effect shaders and bars; a dissolved corpse is freed
+			continue;
+
 		// if the ground entity moved, make sure we are still on it
 		if ((ent->groundentity) && (ent->groundentity->linkcount != ent->groundentity_linkcount))
 		{

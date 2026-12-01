@@ -1,7 +1,9 @@
 // q2rpg: OpenTech2 extras (g_optech2.h). OpenTech2 calls OPtech2_GetExtension right
 // after loading the game library; the Steam engine never does, so nothing here runs there.
 #include "g_optech2.h"
+#include "g_loot.h" // q2rpg: Loot_IsLiveMonster (net fields)
 
+#include <algorithm>
 #include <cmath>
 
 #if defined(_WIN32)
@@ -31,9 +33,30 @@ struct ot2_edit_ext_t
 
 static const ot2_edit_ext_t ot2_edit_extension = {1, OT2_LiveSpawnedEntity, OT2_LiveSpawnEntity, OT2_LiveRemoveEntity};
 
-// q2rpg: OpenTech2's names for its extensions ("optech2_server", "optech2_edit")
+// q2rpg: net fields OpenTech2 sends to clients with each entity: an effect shader the engine draws on its
+// model (fx: bits 0-7 the effect, 8-15 the amount; fx_color 0xRRGGBB, 0 = the effect's own) and a monster's
+// bars for the client game (loot_bar, see OT2_UpdateNetFields; loot_foe: the entity it's after)
+static const ot2_netfield_t ot2_netfields[] = {
+    {"fx", OT2_NETFIELD_INT32, (int32_t)offsetof(edict_t, ot2_fx)},
+    {"fx_color", OT2_NETFIELD_INT32, (int32_t)offsetof(edict_t, ot2_fx_color)},
+    {"loot_bar", OT2_NETFIELD_INT32, (int32_t)offsetof(edict_t, ot2_loot_bar)},
+    {"loot_foe", OT2_NETFIELD_INT16, (int32_t)offsetof(edict_t, ot2_loot_foe)},
+};
+
+static const ot2_netfields_ext_t ot2_netfields_extension = {OT2_NETFIELDS_EXT_VERSION, (int32_t)(sizeof(ot2_netfields) / sizeof(ot2_netfields[0])), ot2_netfields};
+
+// q2rpg: OpenTech2 asked for the net fields (Kex never does: nothing to send there)
+static bool ot2_netfields_on = false;
+
+// q2rpg: OpenTech2's names for its extensions ("optech2_server", "optech2_edit", "optech2_netfields")
 OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 {
+	if (name && !strcmp(name, "optech2_netfields"))
+	{
+		ot2_netfields_on = true;
+		return (void *)&ot2_netfields_extension;
+	}
+
 	if (name && !strcmp(name, "optech2_server"))
 		return (void *)&ot2_server_extension;
 
@@ -43,9 +66,13 @@ OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 	return nullptr;
 }
 
+static cvar_t *g_corpse_dissolve;
+
 void OT2_InitCvars()
 {
 	g_physics = gi.cvar("g_physics", "1", CVAR_ARCHIVE);
+	// q2rpg: corpses dissolve a few seconds after death (OpenTech2's effect shaders), then go away
+	g_corpse_dissolve = gi.cvar("g_corpse_dissolve", "1", CVAR_ARCHIVE);
 }
 
 bool OT2_HasPhysics()
@@ -379,4 +406,98 @@ int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t ma
 
 	ent->s.renderfx |= RF_IR_VISIBLE;
 	return (int32_t)(ent - g_edicts);
+}
+
+//==========================================================================
+// Net fields: effect shaders and monster bars
+//==========================================================================
+
+// q2rpg: effect shader ids (OpenTech2's model_fx.glsl)
+enum ot2_fx_t : int32_t
+{
+	OT2_FX_FROZEN = 1,
+	OT2_FX_BURNING = 2,
+	OT2_FX_SHOCK = 3,
+	OT2_FX_DISSOLVE = 4
+};
+
+constexpr gtime_t OT2_CORPSE_LINGER = 8_sec;  // q2rpg: a corpse stays whole this long
+constexpr float OT2_CORPSE_DISSOLVE_S = 1.5f; // q2rpg: then dissolves over this many seconds
+
+static int32_t OT2_Fx(int32_t effect, float amount)
+{
+	return effect | ((int32_t)(std::clamp(amount, 0.f, 1.f) * 255.f) << 8);
+}
+
+// q2rpg: loot_bar, for the client game's bars: bits 0-7 health (0-255 of max), 8-15 shield (0-255 of max),
+// 16 has a shield, 17-23 level, 24 Alpha, 25 Omega, 30 a live monster with bars
+static int32_t OT2_LootBar(const edict_t *ent)
+{
+	const float health = std::clamp((float)ent->health / std::max(1, ent->max_health), 0.f, 1.f);
+	const bool shielded = ent->loot_mshield_max > 0;
+	const float shield = shielded ? std::clamp(ent->loot_mshield / ent->loot_mshield_max, 0.f, 1.f) : 0.f;
+	int32_t bar = (1 << 30) | (int32_t)(health * 255.f) | ((int32_t)(shield * 255.f) << 8);
+
+	bar |= shielded ? (1 << 16) : 0;
+	bar |= std::clamp(ent->loot_mlevel, 1, 127) << 17;
+	bar |= ent->loot_elite ? (1 << 24) : 0;
+	bar |= (ent->loot_omega || ent->loot_hud_omega) ? (1 << 25) : 0;
+	return bar;
+}
+
+bool OT2_UpdateNetFields(edict_t *ent)
+{
+	ent->ot2_fx = 0;
+	ent->ot2_fx_color = 0;
+	ent->ot2_loot_bar = 0;
+	ent->ot2_loot_foe = 0;
+
+	if (!ot2_netfields_on || !(ent->svflags & SVF_MONSTER))
+		return false;
+
+	if (Loot_IsLiveMonster(ent))
+	{
+		const loot_status_t &st = ent->loot_status;
+
+		ent->ot2_dead_since = 0_ms;
+
+		// q2rpg: the strongest element on it shows
+		if (st.freeze_end > level.time)
+			ent->ot2_fx = OT2_Fx(OT2_FX_FROZEN, 1.f);
+		else if (st.burn_end > level.time)
+			ent->ot2_fx = OT2_Fx(OT2_FX_BURNING, 0.85f);
+		else if (st.shock_end > level.time)
+			ent->ot2_fx = OT2_Fx(OT2_FX_SHOCK, 0.9f);
+		else if (st.melt_end > level.time)
+		{
+			ent->ot2_fx = OT2_Fx(OT2_FX_BURNING, 0.75f); // corrosive: acid green flames
+			ent->ot2_fx_color = 0x66ff33;
+		}
+		else if (st.chill_end > level.time)
+			ent->ot2_fx = OT2_Fx(OT2_FX_FROZEN, 0.4f); // chilled: a light frost
+
+		ent->ot2_loot_bar = OT2_LootBar(ent);
+		ent->ot2_loot_foe = (ent->enemy && ent->enemy->inuse) ? (int16_t)ent->enemy->s.number : 0;
+		return false;
+	}
+
+	// q2rpg: a corpse lies there a while, dissolves, and is gone
+	if (ent->deadflag && g_corpse_dissolve && g_corpse_dissolve->integer)
+	{
+		if (ent->ot2_dead_since == 0_ms)
+			ent->ot2_dead_since = level.time;
+
+		const float dissolving = (level.time - ent->ot2_dead_since - OT2_CORPSE_LINGER).seconds() / OT2_CORPSE_DISSOLVE_S;
+
+		if (dissolving >= 1.f)
+		{
+			G_FreeEdict(ent);
+			return true;
+		}
+
+		if (dissolving > 0.f)
+			ent->ot2_fx = OT2_Fx(OT2_FX_DISSOLVE, dissolving);
+	}
+
+	return false;
 }
