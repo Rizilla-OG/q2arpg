@@ -4953,13 +4953,13 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 		Loot_Cmd_Filter(ent);
 		return true;
 	}
-	if (!Q_strcasecmp(cmd, "loot_blast")) // q2rpg: dev: loot_blast <element 0-5> [scale]: an explosion 128 ahead
+	if (!Q_strcasecmp(cmd, "loot_blast")) // q2rpg: dev: loot_blast <element 0-5> [scale]: an explosion 320 ahead
 	{
 		if (Loot_CheatCheck(ent))
 		{
 			const loot_element_t element = (loot_element_t)std::clamp(atoi(gi.argv(1)), 0, (int32_t)LOOT_ELEM_COUNT - 1);
 			const float scale = gi.argc() >= 3 ? (float)atof(gi.argv(2)) : 1.f;
-			Loot_Blast(Loot_SpotAhead(ent, ent->client->v_angle[YAW], 128.f, 24.f) + vec3_t{0, 0, 24}, TE_ROCKET_EXPLOSION, element,
+			Loot_Blast(Loot_SpotAhead(ent, ent->client->v_angle[YAW], 320.f, 24.f) + vec3_t{0, 0, 24}, TE_ROCKET_EXPLOSION, element,
 			           scale > 0 ? scale : 1.f);
 		}
 		return true;

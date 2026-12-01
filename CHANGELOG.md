@@ -4,7 +4,7 @@
 
 - **On OpenTech2: element-coloured explosions.** Elemental rockets, grenades, shield novas, explosive procs and
   skill blasts go off in their element's colour (shock blue, corrosive green, cryo ice; fire and explosive keep
-  the fireball's orange). Dev command `loot_blast <element 0-5> [scale]` (needs `developer 1`) to preview them.
+  the fireball's orange). Dev command `loot_blast <element 0-5> [scale]` (needs `developer 1`) sets one off about 320 units ahead to preview them.
 
 - **On OpenTech2: loot chests glow their colour,** red chests red and white chests white, in place of their
   shells.
