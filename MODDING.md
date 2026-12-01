@@ -219,7 +219,34 @@ the console with the mod loaded.
 To name a key in a `message`, write `^k` and the default key, e.g.
 `Press ^kV to shop`. Players see the key they bound to that command, so
 `^kV` shows `N` for someone who moved the vendor to N. Works for `E G I X B L
-V K J F Q Z M H R` and `^k1`–`^k9` (weapon slots).
+V K J F Q Z M H R` and `^k1`–`^k9` (the gun slots 1–4, and 5–9 that pick
+skills and shop items on a screen).
+
+## Key bindings in OpenTech2's menu
+
+On OpenTech2, Options > key bindings has a **game** tab with every Q2ARPG key.
+It's a menu page the mod ships, `q2rpg/menus/keys_game.menu` (in this repo:
+`mod/q2rpg/menus/keys_game.menu`); OpenTech2 shows the tab only when that file
+is there, and the Kex engine never reads it. Each row is a `bind` item: the
+label, the console command it binds, and a help line:
+
+```
+{
+"type" "bind"
+"label" "take"
+"command" "loot_take"
+"scope" "keyboard"
+"status" "pick up / swap loot"
+}
+```
+
+Players rebind with Enter, clear with Backspace; the keys screen (`keys`) and
+`^k` key hints then show their key. When you add a mod key, add it in all four
+places so they stay in step: the default bind (`rerelease/q2rpg/cg_binds.cpp`),
+the keys screen (`rerelease/q2rpg/g_keyhelp.cpp`), this page, and the Controls
+table in the README. Keep the page to about 24 rows (a longer one is drawn
+smaller). The page format, and how any mod can add its own tab, is in
+OpenTech2's `mods/MENUS.md`.
 
 ## Example map
 
