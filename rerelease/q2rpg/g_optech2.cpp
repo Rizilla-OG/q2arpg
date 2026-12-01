@@ -612,3 +612,8 @@ int32_t OT2_CG_MonsterBars(const vec3_t &eye, ot2_bar_t *out, int32_t max)
 
 	return count;
 }
+
+bool OT2_EffectShaders()
+{
+	return ot2_netfields_on;
+}

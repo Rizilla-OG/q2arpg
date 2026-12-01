@@ -118,6 +118,9 @@ struct ot2_netfields_ext_t
 // Returns true when it freed the entity (skip the rest of its frame).
 bool OT2_UpdateNetFields(edict_t *ent);
 
+// q2rpg: true when OpenTech2 draws the elements on monsters (its effect shaders), so the coloured shells stay off
+bool OT2_EffectShaders();
+
 // q2rpg: floating text at pos (OpenTech2's world text: exact damage numbers, one per hit, hidden behind walls);
 // to: that player only, nullptr for everyone who can see it. False without OpenTech2 (use the stats instead).
 bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style);

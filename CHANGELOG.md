@@ -13,7 +13,7 @@
 
 - **On OpenTech2: elements show on monsters.** A frozen monster turns to ice, a burning one chars with
   flames crawling up it, shocked ones crackle with arcs, corrosive ones burn acid green, and chilled ones frost
-  over lightly (OpenTech2's effect shaders; the Steam version keeps its coloured shells).
+  over lightly (OpenTech2's effect shaders, in place of the coloured shells, which the Steam version keeps).
 - **On OpenTech2: corpses dissolve.** A dead monster lies there for 8 seconds, then burns away over a second and
   a half (`g_corpse_dissolve 0` keeps them).
 

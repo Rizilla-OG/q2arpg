@@ -1537,6 +1537,10 @@ static void Loot_UpdateShell(edict_t *ent)
 	if (st.freeze_end > level.time)
 		want = (int32_t)(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE); // white: frozen solid
 
+	// q2rpg: on OpenTech2 its effect shaders show the elements instead (g_optech2.cpp)
+	if (OT2_EffectShaders())
+		want = 0;
+
 	// applied each frame by M_SetEffects, which owns monster shell bits
 	st.shell = want;
 }
