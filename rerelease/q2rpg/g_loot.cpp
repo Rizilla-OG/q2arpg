@@ -1503,6 +1503,26 @@ static loot_weapon_t *Loot_HitGun(edict_t *inflictor, edict_t *attacker, const m
 	return Loot_Active(attacker);
 }
 
+// q2rpg: an explosion: on OpenTech2 in its element's colour (fire and explosive keep the fireball's own), else
+// the plain temp entity
+void Loot_Blast(const vec3_t &pos, int32_t te_type, loot_element_t element, float scale)
+{
+	static const int32_t colors[LOOT_ELEM_COUNT] = {0, 0, 0x2a6cff, 0x5dff2a, 0x5cc8ff, 0};
+
+	if (OT2_Explosion(pos, te_type, colors[element < LOOT_ELEM_COUNT ? element : 0], scale))
+		return;
+
+	gi.WriteByte(svc_temp_entity);
+	gi.WriteByte(te_type);
+	gi.WritePosition(pos);
+	gi.multicast(pos, MULTICAST_PHS, false);
+}
+
+loot_element_t Loot_ShotElement(const edict_t *projectile)
+{
+	return (projectile && projectile->loot_shot_gun.valid) ? projectile->loot_shot_gun.element : LOOT_ELEM_NONE;
+}
+
 void Loot_StatusSparks(edict_t *ent, loot_element_t element)
 {
 	static const int32_t colors[LOOT_ELEM_COUNT] = {0, 0xe0, 0x70, 0xd0, 0x0b, 0xdc}; // cryo white, explosive gold
@@ -1600,10 +1620,7 @@ THINK(Loot_ExplosionThink)(edict_t *self)->void
 {
 	edict_t *attacker = (self->owner && self->owner->inuse) ? self->owner : world;
 
-	gi.WriteByte(svc_temp_entity);
-	gi.WriteByte(TE_EXPLOSION1_NP);
-	gi.WritePosition(self->s.origin);
-	gi.multicast(self->s.origin, MULTICAST_PHS, false);
+	Loot_Blast(self->s.origin, TE_EXPLOSION1_NP, LOOT_ELEM_EXPLOSIVE);
 
 	for (edict_t *e = nullptr; (e = findradius(e, self->s.origin, EXPLOSIVE_RADIUS)) != nullptr;)
 	{
@@ -2034,10 +2051,7 @@ static void Loot_ShieldNova(edict_t *player, const loot_shield_t &sh)
 	const float dmg = sh.capacity * 0.6f;
 	static const mod_id_t mods[LOOT_ELEM_COUNT] = {MOD_LOOT_BURN, MOD_LOOT_BURN, MOD_LOOT_SHOCK, MOD_LOOT_MELT, MOD_LOOT_FREEZE, MOD_LOOT_EXPLODE};
 
-	gi.WriteByte(svc_temp_entity);
-	gi.WriteByte(TE_EXPLOSION1_NP);
-	gi.WritePosition(player->s.origin);
-	gi.multicast(player->s.origin, MULTICAST_PHS, false);
+	Loot_Blast(player->s.origin, TE_EXPLOSION1_NP, sh.element, 1.5f); // q2rpg: in the nova's element
 
 	edict_t *e = nullptr;
 	while ((e = findradius(e, player->s.origin, 256.f)) != nullptr)
@@ -4939,6 +4953,18 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 		Loot_Cmd_Filter(ent);
 		return true;
 	}
+	if (!Q_strcasecmp(cmd, "loot_blast")) // q2rpg: dev: loot_blast <element 0-5> [scale]: an explosion 128 ahead
+	{
+		if (Loot_CheatCheck(ent))
+		{
+			const loot_element_t element = (loot_element_t)std::clamp(atoi(gi.argv(1)), 0, (int32_t)LOOT_ELEM_COUNT - 1);
+			const float scale = gi.argc() >= 3 ? (float)atof(gi.argv(2)) : 1.f;
+			Loot_Blast(Loot_SpotAhead(ent, ent->client->v_angle[YAW], 128.f, 24.f) + vec3_t{0, 0, 24}, TE_ROCKET_EXPLOSION, element,
+			           scale > 0 ? scale : 1.f);
+		}
+		return true;
+	}
+
 	if (!Q_strcasecmp(cmd, "loot_pile")) // q2rpg: dev command (developer 1 + cheats)
 	{
 		Loot_Cmd_Pile(ent);

@@ -528,10 +528,7 @@ void Skill_OnMonsterKilled(edict_t *monster, edict_t *ent)
 	const int32_t dmg = std::max(10, (int32_t)(monster->max_health * 0.2f));
 	const vec3_t org = (monster->absmin + monster->absmax) * 0.5f;
 
-	gi.WriteByte(svc_temp_entity);
-	gi.WriteByte(TE_EXPLOSION1_NP);
-	gi.WritePosition(org);
-	gi.multicast(org, MULTICAST_PHS, false);
+	Loot_Blast(org, TE_EXPLOSION1_NP, element); // q2rpg: in its element's colour on OpenTech2
 
 	edict_t *e = nullptr;
 	while ((e = findradius(e, org, 160.f)) != nullptr)

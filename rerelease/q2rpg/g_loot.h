@@ -224,12 +224,14 @@ std::string Grenade_BriefCompare(const loot_grenade_t &grenade, const loot_grena
 std::string Grenade_LoadoutLine(const loot_grenade_t &grenade);
 const char *Grenade_TypeName(loot_grenade_type_t type);
 void Grenade_Throw(edict_t *ent);
-void Grenade_ApplyElement(edict_t *targ, edict_t *attacker, int32_t damage); // Loot_ModifyDamage, during a blast
-void Loot_QueueWelcome();                                                    // InitGame: console logo once the map is up
-void Loot_ApplyVisuals(edict_t *item);                                       // rarity glow on a floor item
-bool Loot_IsLootItem(const edict_t *item);                                   // floor gun, shield or grenade mod
-bool Loot_CheatCheck(edict_t *ent);                                          // q2rpg: dev commands: developer 1 plus cheats
-loot_rarity_t Loot_ItemRarity(const edict_t *item);                          // rarity of the loot an item carries
+void Grenade_ApplyElement(edict_t *targ, edict_t *attacker, int32_t damage);                    // Loot_ModifyDamage, during a blast
+void Loot_QueueWelcome();                                                                       // InitGame: console logo once the map is up
+void Loot_ApplyVisuals(edict_t *item);                                                          // rarity glow on a floor item
+bool Loot_IsLootItem(const edict_t *item);                                                      // floor gun, shield or grenade mod
+bool Loot_CheatCheck(edict_t *ent);                                                             // q2rpg: dev commands: developer 1 plus cheats
+void Loot_Blast(const vec3_t &pos, int32_t te_type, loot_element_t element, float scale = 1.f); // q2rpg: element-coloured on OpenTech2
+loot_element_t Loot_ShotElement(const edict_t *projectile);                                     // q2rpg: the element of the gun that fired it
+loot_rarity_t Loot_ItemRarity(const edict_t *item);                                             // rarity of the loot an item carries
 
 // class mods (g_classmod.cpp)
 loot_classmod_t ClassMod_Roll(loot_rarity_t rarity, int32_t level, uint32_t seed, int32_t tree);                       // tree 0 = random

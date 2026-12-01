@@ -482,23 +482,10 @@ THINK(Grenade_Explode) (edict_t *ent) -> void
 	T_RadiusDamage(ent, ent->owner, (float) ent->dmg, ent->enemy, ent->dmg_radius, DAMAGE_NONE, mod);
 
 	origin = ent->s.origin + (ent->velocity * -0.02f);
-	gi.WriteByte(svc_temp_entity);
-	if (ent->waterlevel)
-	{
-		if (ent->groundentity)
-			gi.WriteByte(TE_GRENADE_EXPLOSION_WATER);
-		else
-			gi.WriteByte(TE_ROCKET_EXPLOSION_WATER);
-	}
-	else
-	{
-		if (ent->groundentity)
-			gi.WriteByte(TE_GRENADE_EXPLOSION);
-		else
-			gi.WriteByte(TE_ROCKET_EXPLOSION);
-	}
-	gi.WritePosition(origin);
-	gi.multicast(ent->s.origin, MULTICAST_PHS, false);
+	// q2rpg: in the gun's element colour on OpenTech2 (Loot_Blast)
+	Loot_Blast(origin, ent->waterlevel ? (ent->groundentity ? TE_GRENADE_EXPLOSION_WATER : TE_ROCKET_EXPLOSION_WATER)
+	                                   : (ent->groundentity ? TE_GRENADE_EXPLOSION : TE_ROCKET_EXPLOSION),
+	           Loot_ShotElement(ent));
 
 	G_FreeEdict(ent);
 }
@@ -708,13 +695,8 @@ TOUCH(rocket_touch) (edict_t *ent, edict_t *other, const trace_t &tr, bool other
 
 	T_RadiusDamage(ent, ent->owner, (float) ent->radius_dmg, other, ent->dmg_radius, DAMAGE_NONE, MOD_R_SPLASH);
 
-	gi.WriteByte(svc_temp_entity);
-	if (ent->waterlevel)
-		gi.WriteByte(TE_ROCKET_EXPLOSION_WATER);
-	else
-		gi.WriteByte(TE_ROCKET_EXPLOSION);
-	gi.WritePosition(origin);
-	gi.multicast(ent->s.origin, MULTICAST_PHS, false);
+	// q2rpg: in the gun's element colour on OpenTech2 (Loot_Blast)
+	Loot_Blast(origin, ent->waterlevel ? TE_ROCKET_EXPLOSION_WATER : TE_ROCKET_EXPLOSION, Loot_ShotElement(ent));
 
 	G_FreeEdict(ent);
 }

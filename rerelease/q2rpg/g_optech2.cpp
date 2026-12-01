@@ -627,6 +627,15 @@ bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const
 	return true;
 }
 
+bool OT2_Explosion(const vec3_t &pos, int32_t type, int32_t color, float scale)
+{
+	if (!ot2_import || ot2_import->version < 7 || !ot2_import->Explosion)
+		return false;
+
+	ot2_import->Explosion(&pos[0], type, color, scale);
+	return true;
+}
+
 int32_t OT2_CG_MonsterBars(const vec3_t &eye, ot2_bar_t *out, int32_t max)
 {
 	if (!ot2_fx_import || !ot2_fx_import->NetFieldIndex || !ot2_fx_import->WorldVisible)
