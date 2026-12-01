@@ -2,6 +2,14 @@
 
 ## Unreleased (next update)
 
+### On OpenTech2
+
+- **Rebind the mod's keys in the menu.** OpenTech2's key bindings now have a **game** tab with every Q2ARPG key:
+  take, drop, reload, grenade, melee, action skill, loadout, skills, vendor, stash, sell, loot filter,
+  challenges, map, give, zoom, the four gun slots and the 5-9 keys that pick skills and shop items, in the same order as the keys screen, each with its
+  short description. The keys screen shows whatever you bind there, and on OpenTech2 its last line points to the
+  tab. On the Kex engine nothing changes (rebinding stays in the console).
+
 ## 0.9.14
 
 ### On OpenTech2

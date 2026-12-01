@@ -1,11 +1,12 @@
 // q2rpg: the mod's keys screen. Opens by itself at the start of every new campaign (before
 // the first fight; not on save loads or NG+), and any time with the "keys" console command.
 // Key badges show the player's own bound key (cg_gui.cpp resolves the default letter).
-// Pauses single player. Rebinding is console only (the engine doesn't pass raw keys to the
-// mod). Closes on E, "keys", or any other mod key (which then does its own job).
+// Pauses single player. Rebinding is console only on Kex (the engine doesn't pass raw keys to
+// the mod); OpenTech2 has a key binding tab for the mod (menus/keys_game.menu). Closes on E, "keys", or any other mod key (which then does its own job).
 
 #include "../g_local.h"
 #include "g_gui.h"
+#include "g_optech2.h"
 
 namespace
 {
@@ -17,7 +18,8 @@ struct key_row_t
 	const char *command; // for "bind <key> <command>" in the console
 };
 
-// keep in step with default_binds in cg_binds.cpp and the Controls table in README.md
+// keep in step with default_binds in cg_binds.cpp, the Controls table in README.md and
+// mod/q2rpg/menus/keys_game.menu (OpenTech2's key binding tab: same rows, order and names)
 constexpr key_row_t key_rows[] = {
     {"E", "Take", "pick up / swap loot", "loot_take"},
     {"G", "Drop", "drop your gun", "loot_drop"},
@@ -42,7 +44,7 @@ void Keys_SendScreen(edict_t *ent)
 	page.width = GUI_W_WIDE; // room for the command column
 	for (const key_row_t &row : key_rows)
 		page.skill(row.key, GUI_SKILL_OPEN, row.name, row.command, row.desc);
-	page.text("^wRebind: in the console type: bind <key> <command>"); // no ~ glyph in the font
+	page.text(OT2_RebindHint() ? OT2_RebindHint() : "^wRebind: in the console type: bind <key> <command>"); // no ~ glyph in the font
 	Loot_SendLayout(ent, page.finish("Q2ARPG KEYS", "type keys to see again", -1, "", "E|got it"));
 }
 } // namespace

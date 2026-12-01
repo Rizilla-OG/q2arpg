@@ -126,6 +126,11 @@ void OT2_InitCvars()
 	g_corpse_dissolve = gi.cvar("g_corpse_dissolve", "1", CVAR_ARCHIVE);
 }
 
+const char *OT2_RebindHint()
+{
+	return ot2_import ? "^wRebind: Options, key bindings, game tab (or bind <key> <command>)" : nullptr;
+}
+
 bool OT2_HasPhysics()
 {
 	return ot2_import && ot2_import->PhysAddBox && g_physics && g_physics->integer;

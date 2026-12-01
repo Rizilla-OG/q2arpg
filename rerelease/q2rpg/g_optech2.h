@@ -46,6 +46,10 @@ struct ot2_server_ext_t
 // q2rpg: true when OpenTech2 gave us physics and g_physics is on
 bool OT2_HasPhysics();
 
+// q2rpg: the keys screen's rebind line on OpenTech2 (its menu has the mod's own key binding
+// tab, menus/keys_game.menu); nullptr on Kex, where rebinding is console only
+const char *OT2_RebindHint();
+
 // q2rpg: turns a flying entity (a gib, debris, a loot drop) into a rigid body that
 // starts where it is, at its velocity and spin; false (it keeps its movetype) without physics
 bool OT2_MakeRigid(edict_t *ent, float half_size, float mass, float bounce);

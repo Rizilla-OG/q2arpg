@@ -1,0 +1,198 @@
+// q2rpg: the mod's own key binding tab in OpenTech2's menu (Options, key bindings, "game"),
+// with every key the mod binds by default (cg_binds.cpp, the README's Controls table), in the
+// keys screen's order and names (g_keyhelp.cpp): keep the three in step.
+// OpenTech2 shows the tab when this file is there; the Kex engine doesn't read it.
+// Enter binds, backspace clears. q2rpg_resetbinds in the console puts the defaults back.
+{
+"bar_title" "key bindings"
+"line" "9"
+"script" "keys"
+"open" "open_game"
+"tabs" "player=keys;weapon=keys_weapon;inventory=keys_inventory;multiplayer=keys_multiplayer;game=keys_game"
+"tab_cvar" "ui_k_tab"
+"tab_lua" "switch_tab"
+}
+{
+"type" "choice"
+"label" "page"
+"cvar" "ui_k_tab"
+"if" "!styled"
+"options" "$tabs"
+"lua" "switch_tab"
+"status" "left and right: the other pages of key bindings"
+}
+{
+"type" "bind"
+"label" "take"
+"command" "loot_take"
+"scope" "keyboard"
+"status" "pick up / swap loot"
+}
+{
+"type" "bind"
+"label" "drop"
+"command" "loot_drop"
+"scope" "keyboard"
+"status" "drop your gun"
+}
+{
+"type" "bind"
+"label" "reload"
+"command" "reload"
+"scope" "keyboard"
+"status" "reload your gun"
+}
+{
+"type" "bind"
+"label" "grenade"
+"command" "grenade"
+"scope" "keyboard"
+"status" "throw a grenade"
+}
+{
+"type" "bind"
+"label" "melee"
+"command" "loot_melee"
+"scope" "keyboard"
+"status" "hit up close"
+}
+{
+"type" "bind"
+"label" "action skill"
+"command" "action"
+"scope" "keyboard"
+"status" "your class power"
+}
+{
+"type" "bind"
+"label" "loadout"
+"command" "loot_inv"
+"scope" "keyboard"
+"status" "guns and gear"
+}
+{
+"type" "bind"
+"label" "skills"
+"command" "skills"
+"scope" "keyboard"
+"status" "spend skill points"
+}
+{
+"type" "bind"
+"label" "vendor"
+"command" "vendor"
+"scope" "keyboard"
+"status" "shop and missions"
+}
+{
+"type" "bind"
+"label" "stash"
+"command" "loot_stash"
+"scope" "keyboard"
+"status" "store loot underfoot"
+}
+{
+"type" "bind"
+"label" "sell"
+"command" "loot_sell"
+"scope" "keyboard"
+"status" "sell your gun"
+}
+{
+"type" "bind"
+"label" "loot filter"
+"command" "loot_filter"
+"scope" "keyboard"
+"status" "hide weak drops"
+}
+{
+"type" "bind"
+"label" "challenges"
+"command" "challenges"
+"scope" "keyboard"
+"status" "goals and looks"
+}
+{
+"type" "bind"
+"label" "map"
+"command" "loot_map"
+"scope" "keyboard"
+"status" "minimap on / off"
+}
+{
+"type" "bind"
+"label" "give"
+"command" "loot_give"
+"scope" "keyboard"
+"status" "gun to a teammate"
+}
+{
+"type" "bind"
+"label" "zoom"
+"command" "+loot_zoom"
+"scope" "keyboard"
+"status" "hold to aim down sights"
+}
+{
+"type" "bind"
+"label" "gun slot 1"
+"command" "slot 1"
+"scope" "keyboard"
+"status" "your gun in slot 1; picks skills and shop items while a screen is open"
+}
+{
+"type" "bind"
+"label" "gun slot 2"
+"command" "slot 2"
+"scope" "keyboard"
+"status" "your gun in slot 2; picks skills and shop items while a screen is open"
+}
+{
+"type" "bind"
+"label" "gun slot 3"
+"command" "slot 3"
+"scope" "keyboard"
+"status" "your gun in slot 3; picks skills and shop items while a screen is open"
+}
+{
+"type" "bind"
+"label" "gun slot 4"
+"command" "slot 4"
+"scope" "keyboard"
+"status" "your gun in slot 4; picks skills and shop items while a screen is open"
+}
+{
+"type" "bind"
+"label" "screen pick 5"
+"command" "slot 5"
+"scope" "keyboard"
+"status" "picks skill or shop item 5 while a screen is open (there are four gun slots)"
+}
+{
+"type" "bind"
+"label" "screen pick 6"
+"command" "slot 6"
+"scope" "keyboard"
+"status" "picks skill or shop item 6 while a screen is open (there are four gun slots)"
+}
+{
+"type" "bind"
+"label" "screen pick 7"
+"command" "slot 7"
+"scope" "keyboard"
+"status" "picks skill or shop item 7 while a screen is open (there are four gun slots)"
+}
+{
+"type" "bind"
+"label" "screen pick 8"
+"command" "slot 8"
+"scope" "keyboard"
+"status" "picks skill or shop item 8 while a screen is open (there are four gun slots)"
+}
+{
+"type" "bind"
+"label" "screen pick 9"
+"command" "slot 9"
+"scope" "keyboard"
+"status" "picks skill or shop item 9 while a screen is open (there are four gun slots)"
+}
