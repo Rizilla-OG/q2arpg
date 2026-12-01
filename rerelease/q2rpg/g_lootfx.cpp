@@ -176,6 +176,27 @@ THINK(lootfx_free_think)(edict_t *self)->void
 	G_FreeEdict(self);
 }
 
+// q2rpg: how long a tracer streak takes to reach what it hit
+constexpr gtime_t LOOTFX_TRACER_TIME = 100_ms;
+
+// q2rpg: a tracer flies: its back end races from the muzzle to the hit point
+// (move_origin to old_origin), so the streak shrinks into the target. A beam
+// that stayed put in the world would slide off the gun when the view turns.
+THINK(lootfx_tracer_think)(edict_t *self)->void
+{
+	const float frac = (level.time - self->timestamp).seconds() / LOOTFX_TRACER_TIME.seconds();
+
+	if (frac >= 1.0f)
+	{
+		G_FreeEdict(self);
+		return;
+	}
+
+	self->s.origin = self->move_origin + (self->s.old_origin - self->move_origin) * frac;
+	self->nextthink = level.time + FRAME_TIME_MS;
+	gi.linkentity(self);
+}
+
 void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 {
 	const loot_element_t element = LootFx_ShotElement(shooter);
@@ -186,8 +207,10 @@ void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 	tracer->classname = "loot_tracer";
 	tracer->s.origin = start;
 	tracer->s.old_origin = end;
-	tracer->think = lootfx_free_think;
-	tracer->nextthink = level.time + 100_ms;
+	tracer->move_origin = start;
+	tracer->timestamp = level.time;
+	tracer->think = lootfx_tracer_think;
+	tracer->nextthink = level.time + FRAME_TIME_MS;
 	gi.linkentity(tracer);
 }
 
