@@ -741,7 +741,7 @@ static void Vendor_StashCommand(edict_t *ent)
 //==========================================================================
 
 constexpr int32_t RECYCLE_MIN_LEVEL = 10;
-constexpr int32_t RECYCLE_PAGE_ROWS = 6; // keys 1-6; 7 pages the list, 8 recycles
+constexpr int32_t RECYCLE_PAGE_ROWS = 6;      // keys 1-6; 7 pages the list, 8 recycles
 constexpr float RECYCLE_FEE_FRACTION = 0.25f; // of the output's shop value
 constexpr int32_t RECYCLE_STASH = 100;        // loot_recycle_where: RECYCLE_STASH + stash slot
 
@@ -1434,9 +1434,7 @@ bool Vendor_ClientCommand(edict_t *ent, const char *cmd)
 	if (!Q_strcasecmp(cmd, "loot_money"))
 	{
 		// dev: loot_money <amount>
-		if (game.maxclients > 1 && !sv_cheats->integer)
-			gi.LocClient_Print(ent, PRINT_HIGH, "$g_need_cheats");
-		else
+		if (Loot_CheatCheck(ent)) // q2rpg: developer 1 plus cheats
 			cl->pers.loot_money = std::max(0, cl->pers.loot_money + atoi(gi.argv(1)));
 		return true;
 	}

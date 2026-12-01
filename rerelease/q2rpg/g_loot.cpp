@@ -4230,8 +4230,19 @@ static void Loot_Cmd_Dump(edict_t *ent)
 	}
 }
 
-static bool Loot_CheatCheck(edict_t *ent)
+// q2rpg: the loot cheat commands (spawning gear, monsters, XP, money, arenas) need developer 1 as well as
+// cheats, since cheats are always on in single player; players' own commands (take, inventory, stash,
+// trade, map, filter) stay open
+bool Loot_CheatCheck(edict_t *ent)
 {
+	static cvar_t *developer = gi.cvar("developer", "0", CVAR_NOFLAGS);
+
+	if (!developer->integer)
+	{
+		gi.LocClient_Print(ent, PRINT_HIGH, "That's a dev command: set developer 1 first\n");
+		return false;
+	}
+
 	if (game.maxclients > 1 && !sv_cheats->integer)
 	{
 		gi.LocClient_Print(ent, PRINT_HIGH, "$g_need_cheats");
@@ -4701,14 +4712,6 @@ void Loot_StatsLogMap()
 // developer 1 as well as cheats (cheats are always on in single player), so players don't stumble on it.
 static void Loot_Cmd_Pile(edict_t *ent)
 {
-	static cvar_t *developer = gi.cvar("developer", "0", CVAR_NOFLAGS);
-
-	if (!developer->integer)
-	{
-		gi.LocClient_Print(ent, PRINT_HIGH, "loot_pile is a dev command: launch with +set developer 1\n");
-		return;
-	}
-
 	if (!Loot_CheatCheck(ent))
 		return;
 
