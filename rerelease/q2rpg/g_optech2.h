@@ -10,7 +10,7 @@
 // q2rpg: the struct layout must match OpenTech2's optech2_server_import_t
 // (common/header/optech2_ext.h), version 4. Functions the mod doesn't use are
 // typed loosely; only their place in the table matters. Version 5 adds ModelBounds.
-constexpr int32_t OT2_SERVER_EXT_VERSION = 5;
+constexpr int32_t OT2_SERVER_EXT_VERSION = 6;
 
 struct ot2_server_import_t
 {
@@ -30,6 +30,10 @@ struct ot2_server_import_t
 
 	// version 5: an alias model's bounds, for sizing a body to its model
 	int32_t (*ModelBounds)(const char *name, float *mins, float *maxs);
+
+	// version 6: text floating at a point (damage numbers), drawn by OpenTech2's clients: player a client
+	// number (0-based) or -1 for everyone who can see it; style a name from its world text styles
+	void (*WorldText)(int32_t player, const float *origin, const char *text, const char *style);
 };
 
 struct ot2_server_ext_t
@@ -113,3 +117,7 @@ struct ot2_netfields_ext_t
 // monster's bars. A corpse that has dissolved is freed.
 // Returns true when it freed the entity (skip the rest of its frame).
 bool OT2_UpdateNetFields(edict_t *ent);
+
+// q2rpg: floating text at pos (OpenTech2's world text: exact damage numbers, one per hit, hidden behind walls);
+// to: that player only, nullptr for everyone who can see it. False without OpenTech2 (use the stats instead).
+bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style);

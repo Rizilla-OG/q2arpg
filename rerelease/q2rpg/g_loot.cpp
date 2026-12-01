@@ -1862,6 +1862,19 @@ static void Loot_FlushDamageNumber(edict_t *ent)
 
 	edict_t *t = cl->loot_dmg_ent;
 	const vec3_t pos = {(t->absmin[0] + t->absmax[0]) * 0.5f, (t->absmin[1] + t->absmax[1]) * 0.5f, t->absmax[2] + 12.f};
+
+	// q2rpg: on OpenTech2, the engine draws the exact number at this monster (any number per frame, hidden
+	// behind walls); the stats below stay for the Steam version
+	static const char *const ot2_styles[] = {"damage", "damage_crit", "damage", "damage_shield", "damage_fire",
+	                                         "damage_corrosive", "damage_shock", "damage_cryo", "damage_explosive"};
+	if (OT2_WorldText(ent, pos, G_Fmt("{}", cl->loot_dmg_accum).data(), ot2_styles[std::clamp(cl->ot2_dmg_style, 0, 8)]))
+	{
+		cl->loot_dmg_accum = 0;
+		cl->loot_dmg_kind = 0;
+		cl->ot2_dmg_style = 0;
+		cl->loot_dmg_ent = nullptr;
+		return;
+	}
 	cl->ps.stats[STAT_LOOT_DMG_X] = (int16_t)std::clamp((int32_t)pos[0], -32767, 32767);
 	cl->ps.stats[STAT_LOOT_DMG_Y] = (int16_t)std::clamp((int32_t)pos[1], -32767, 32767);
 	cl->ps.stats[STAT_LOOT_DMG_Z] = (int16_t)std::clamp((int32_t)pos[2], -32767, 32767);
@@ -1918,6 +1931,17 @@ void Loot_RecordDamage(edict_t *targ, edict_t *inflictor, edict_t *attacker, int
 		// explosive has no status: an explosive gun's hit or a blast marks it
 		if (mod.id == MOD_LOOT_EXPLODE || (hit_gun && hit_gun->element == LOOT_ELEM_EXPLOSIVE))
 			targ->loot_hit_elements |= 1 << LOOT_ELEM_EXPLOSIVE;
+	}
+
+	// q2rpg: OpenTech2's number colour: the strongest kind this frame, elements by their status
+	if (kind >= cl->loot_dmg_kind)
+	{
+		const int32_t element_style = mod.id == MOD_LOOT_BURN ? 4 : mod.id == MOD_LOOT_MELT  ? 5
+		                                                        : mod.id == MOD_LOOT_SHOCK   ? 6
+		                                                        : mod.id == MOD_LOOT_FREEZE  ? 7
+		                                                        : mod.id == MOD_LOOT_EXPLODE ? 8
+		                                                                                     : 0;
+		cl->ot2_dmg_style = kind == 2 ? element_style : kind;
 	}
 
 	cl->loot_dmg_ent = targ;

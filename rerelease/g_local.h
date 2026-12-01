@@ -3073,6 +3073,7 @@ struct gclient_t
 	edict_t *loot_dmg_ent;
 	int32_t loot_dmg_accum;
 	int32_t loot_dmg_kind;
+	int32_t ot2_dmg_style; // q2rpg: OpenTech2's floating number style for the pending damage (g_loot.cpp)
 	int32_t loot_dmg_seq;
 
 	button_t buttons;

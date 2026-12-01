@@ -501,3 +501,12 @@ bool OT2_UpdateNetFields(edict_t *ent)
 
 	return false;
 }
+
+bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style)
+{
+	if (!ot2_import || !ot2_import->WorldText)
+		return false;
+
+	ot2_import->WorldText(to ? to->s.number - 1 : -1, &pos[0], text, style);
+	return true;
+}

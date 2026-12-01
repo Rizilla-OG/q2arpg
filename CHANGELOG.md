@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: sharper damage numbers.** Every hit shows its exact number over the monster it hit (no more
+  rounding to 1.2k), as many at once as you hit, coloured by kind (crits yellow, elements their colour, shield
+  hits blue), and they hide behind walls.
+
 - **On OpenTech2: elements show on monsters.** A frozen monster turns to ice, a burning one chars with
   flames crawling up it, shocked ones crackle with arcs, corrosive ones burn acid green, and chilled ones frost
   over lightly (OpenTech2's effect shaders; the Steam version keeps its coloured shells).
