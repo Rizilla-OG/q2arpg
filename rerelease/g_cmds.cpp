@@ -103,13 +103,7 @@ void ValidateSelectedItem(edict_t *ent)
 
 inline bool G_CheatCheck(edict_t *ent)
 {
-	if (game.maxclients > 1 && !sv_cheats->integer)
-	{
-		gi.LocClient_Print(ent, PRINT_HIGH, "$g_need_cheats");
-		return false;
-	}
-
-	return true;
+	return Loot_CheatCheck(ent); // q2rpg: cheats need developer 1 too (cheats are always on in single player)
 }
 
 static void SpawnAndGiveItem(edict_t *ent, item_id_t id)
@@ -1015,6 +1009,8 @@ Cmd_Kill_AI_f
 =================
 */
 void Cmd_Kill_AI_f( edict_t * ent ) {
+	if ( !Loot_CheatCheck( ent ) ) // q2rpg: developer 1 too
+		return;
 	if ( !sv_cheats->integer ) {
 		gi.LocClient_Print( ent, PRINT_HIGH, "Kill_AI: Cheats Must Be Enabled!\n" );
 		return;
@@ -1071,6 +1067,8 @@ Cmd_Clear_AI_Enemy_f
 =================
 */
 void Cmd_Clear_AI_Enemy_f( edict_t * ent ) {
+	if ( !Loot_CheatCheck( ent ) ) // q2rpg: developer 1 too
+		return;
 	if ( !sv_cheats->integer ) {
 		gi.LocClient_Print( ent, PRINT_HIGH, "Cmd_Clear_AI_Enemy: Cheats Must Be Enabled!\n" );
 		return;
