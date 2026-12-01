@@ -184,7 +184,7 @@ void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 
 	// q2rpg: a shot starts beside the eye (the machine gun's right under it), but the gun is drawn out to the
 	// side: a tracer from the shot's start comes from under the screen's middle. A player's tracer starts at
-	// where the barrel's tip shows instead (40 forward, 12 to the gun hand's side, 7 down from the eye), or
+	// where the barrel's tip shows instead (40 forward, 12 to the gun hand's side, 10 down from the eye), or
 	// half way to what it hit, if that's nearer.
 	vec3_t muzzle = start;
 
@@ -195,7 +195,7 @@ void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 		const float side = shooter->client->pers.hand == LEFT_HANDED ? -12.f : shooter->client->pers.hand == CENTER_HANDED ? 0.f
 		                                                                                                                   : 12.f;
 		const vec3_t eye = shooter->s.origin + vec3_t{0, 0, (float)shooter->viewheight};
-		const vec3_t tip = eye + forward * 40.f + right * side + up * -7.f;
+		const vec3_t tip = eye + forward * 40.f + right * side + up * -10.f;
 
 		muzzle = (end - eye).length() > 80.f ? tip : eye + (end - eye) * 0.5f;
 	}
