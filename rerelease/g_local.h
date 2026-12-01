@@ -3073,6 +3073,7 @@ struct gclient_t
 	edict_t *loot_dmg_ent;
 	int32_t loot_dmg_accum;
 	int32_t loot_dmg_kind;
+	int32_t ot2_dmg_style; // q2rpg: OpenTech2's floating number style for the pending damage (g_loot.cpp)
 	int32_t loot_dmg_seq;
 
 	button_t buttons;
@@ -3445,6 +3446,11 @@ struct edict_t
 	float loot_mshield;			// q2rpg: monster shield points
 	float loot_mshield_max;
 	int32_t loot_phys_body; // q2rpg: MOVETYPE_PHYSICS: its body in OpenTech2's physics world (not saved)
+	// q2rpg: what OpenTech2's clients draw on it (g_optech2.cpp: net fields, not saved): an effect shader
+	// (fx, fx_color), a monster's bars (loot_bar: health, shield, level, tags) and who it's after (loot_foe)
+	int32_t ot2_fx, ot2_fx_color, ot2_loot_bar;
+	int16_t ot2_loot_foe;
+	gtime_t ot2_dead_since; // q2rpg: a corpse: when it died (it dissolves a few seconds later)
 	vec3_t loot_phys_offset; // q2rpg: the body's middle from the entity's origin, in its own turn (not saved)
 	vec3_t loot_phys_half; // q2rpg: the body's box, half each way (not saved)
 	gtime_t loot_mshield_hit;	// last hit (recharge delay)

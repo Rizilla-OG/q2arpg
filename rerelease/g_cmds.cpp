@@ -147,7 +147,7 @@ void Cmd_Give_f(edict_t *ent)
 	bool	  give_all;
 	edict_t	*it_ent;
 
-	if (!G_CheatCheck(ent))
+	if (!Loot_CheatCheck(ent)) // q2rpg: give skips the loot loop: developer 1 plus cheats
 		return;
 
 	name = gi.args();

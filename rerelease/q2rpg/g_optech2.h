@@ -10,7 +10,7 @@
 // q2rpg: the struct layout must match OpenTech2's optech2_server_import_t
 // (common/header/optech2_ext.h), version 4. Functions the mod doesn't use are
 // typed loosely; only their place in the table matters. Version 5 adds ModelBounds.
-constexpr int32_t OT2_SERVER_EXT_VERSION = 5;
+constexpr int32_t OT2_SERVER_EXT_VERSION = 6;
 
 struct ot2_server_import_t
 {
@@ -30,6 +30,10 @@ struct ot2_server_import_t
 
 	// version 5: an alias model's bounds, for sizing a body to its model
 	int32_t (*ModelBounds)(const char *name, float *mins, float *maxs);
+
+	// version 6: text floating at a point (damage numbers), drawn by OpenTech2's clients: player a client
+	// number (0-based) or -1 for everyone who can see it; style a name from its world text styles
+	void (*WorldText)(int32_t player, const float *origin, const char *text, const char *style);
 };
 
 struct ot2_server_ext_t
@@ -80,3 +84,71 @@ void OT2_MakeRigidDrop(edict_t *drop, bool gun, bool still = false);
 int32_t OT2_LiveSpawnedEntity(int32_t map_index);
 int32_t OT2_LiveSpawnEntity(const char *entity_text, int32_t replace, int32_t map_index);
 void OT2_LiveRemoveEntity(int32_t number);
+
+// q2rpg: net fields (OpenTech2's optech2_netfields extension, common/header/optech2_ext.h): edict members
+// the engine sends to clients with each entity. Layouts must match; types as optech2_netfield_type_t.
+constexpr int32_t OT2_NETFIELDS_EXT_VERSION = 1;
+enum ot2_netfield_type_t : int32_t
+{
+	OT2_NETFIELD_INT8 = 1,
+	OT2_NETFIELD_UINT8,
+	OT2_NETFIELD_INT16,
+	OT2_NETFIELD_UINT16,
+	OT2_NETFIELD_INT32,
+	OT2_NETFIELD_UINT32,
+	OT2_NETFIELD_FLOAT
+};
+
+struct ot2_netfield_t
+{
+	const char *name;
+	int32_t type;
+	int32_t offset;
+};
+
+struct ot2_netfields_ext_t
+{
+	int32_t version;
+	int32_t num_fields;
+	const ot2_netfield_t *fields;
+};
+
+// q2rpg: every frame, each entity's net fields: its effect shader (elements, a corpse dissolving) and a
+// monster's bars. A corpse that has dissolved is freed.
+// Returns true when it freed the entity (skip the rest of its frame).
+bool OT2_UpdateNetFields(edict_t *ent);
+
+// q2rpg: true when OpenTech2 draws the elements on monsters (its effect shaders), so the coloured shells stay off
+bool OT2_EffectShaders();
+
+// q2rpg: floating text at pos (OpenTech2's world text: exact damage numbers, one per hit, hidden behind walls);
+// to: that player only, nullptr for everyone who can see it. False without OpenTech2 (use the stats instead).
+bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style);
+
+// q2rpg: OpenTech2's client effects extension (optech2_fx, version 13): the mod hands every effect back to the
+// engine, and gets the engine's calls for reading other entities' net fields (the monster bars). The import
+// table mirrors optech2_fx_import_t: 30 entries the mod doesn't use, then the ones it does.
+constexpr int32_t OT2_FX_EXT_VERSION = 13;
+
+union ot2_netvalue_t
+{
+	int32_t i;
+	uint32_t u;
+	float f;
+};
+
+struct ot2_fx_import_t
+{
+	int32_t version;
+	void *unused[30]; // Printf ... CvarString
+	int32_t (*NetFieldIndex)(const char *name);
+	int32_t (*EntityNetField)(int32_t entnum, int32_t field, ot2_netvalue_t *current, ot2_netvalue_t *prev);
+	int32_t (*EntityCount)();
+	int32_t (*EntityBox)(int32_t entnum, float *origin, float *mins, float *maxs);
+	void *ProjectToScreen;
+	void *LoadFile;
+	void *FreeFile;
+	int32_t (*WorldVisible)(const float *from, const float *to); // version 13
+};
+
+#include "cg_optech2.h" // q2rpg: the client game's part (monster bars)

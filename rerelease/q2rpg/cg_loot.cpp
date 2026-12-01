@@ -3,6 +3,7 @@
 // STAT_LOOT_BAR_* (see Loot_SetBarStats); this projects it to the screen.
 
 #include "../cg_local.h"
+#include "cg_optech2.h" // q2rpg: OpenTech2's monster bars
 
 static cvar_t *cl_loot_healthbar;
 
@@ -52,6 +53,50 @@ static bool CG_Loot_Project(const player_state_t *ps, const vec3_t &point, const
 	return sx >= 0 && sy >= 0 && sx <= w + hud_vrect.x * scale && sy <= h + hud_vrect.y * scale;
 }
 
+// q2rpg: on OpenTech2, Borderlands style: health and shield bars over every monster within 1024 units that can
+// be seen (or is after a player), fading out to 1280; the one aimed at or just hit keeps the full plate below
+static void CG_Loot_DrawAllBars(const player_state_t *ps, const vrect_t &hud_vrect, int32_t scale)
+{
+	ot2_bar_t bars[48];
+	const vec3_t eye = ps->pmove.origin + ps->viewoffset + vec3_t{0, 0, (float)ps->pmove.viewheight};
+	const int32_t count = OT2_CG_MonsterBars(eye, bars, 48);
+	const bool has_target = ((uint16_t)ps->stats[STAT_LOOT_BAR_INFO] & 0x8000) != 0;
+	const vec3_t target = {(float)ps->stats[STAT_LOOT_BAR_X], (float)ps->stats[STAT_LOOT_BAR_Y], (float)ps->stats[STAT_LOOT_BAR_Z]};
+
+	for (int32_t i = 0; i < count; i++)
+	{
+		const ot2_bar_t &b = bars[i];
+
+		// the target's plate is drawn after (bigger, with its level and tags)
+		if (has_target && (b.top - target).length() < 16.f)
+			continue;
+
+		float sx, sy;
+		if (!CG_Loot_Project(ps, b.top, hud_vrect, scale, sx, sy))
+			continue;
+
+		const float health = (b.bar & 255) / 255.f;
+		const bool shielded = (b.bar & (1 << 16)) != 0;
+		const float shield = ((b.bar >> 8) & 255) / 255.f;
+		const uint8_t alpha = (uint8_t)(255.f * std::clamp(b.fade, 0.f, 1.f));
+		const float w = 36.f * scale, h = 3.f * scale;
+		const float x = sx - w * 0.5f, y = sy - h;
+		const rgba_t fill = health > 0.5f ? rgba_t{60, 220, 60, alpha} : health > 0.25f ? rgba_t{230, 200, 40, alpha}
+		                                                                                : rgba_t{220, 40, 40, alpha};
+
+		cgi.SCR_DrawColorPic((int)(x - scale), (int)(y - scale), (int)(w + scale * 2), (int)(h + scale * 2), "_white", {0, 0, 0, alpha});
+		cgi.SCR_DrawColorPic((int)x, (int)y, (int)(w * health), (int)h, "_white", fill);
+		cgi.SCR_DrawColorPic((int)(x + w * health), (int)y, (int)(w * (1.f - health)), (int)h, "_white", {60, 60, 60, alpha});
+
+		if (shielded)
+		{
+			const float sy2 = y - h - scale;
+			cgi.SCR_DrawColorPic((int)(x - scale), (int)(sy2 - scale), (int)(w + scale * 2), (int)(h + scale), "_white", {0, 0, 0, alpha});
+			cgi.SCR_DrawColorPic((int)x, (int)sy2, (int)(w * shield), (int)(h * 0.75f), "_white", {70, 160, 255, alpha});
+		}
+	}
+}
+
 void CG_Loot_DrawHealthBar(const player_state_t *ps, const vrect_t &hud_vrect, int32_t scale)
 {
 	if (!cl_loot_healthbar)
@@ -62,6 +107,8 @@ void CG_Loot_DrawHealthBar(const player_state_t *ps, const vrect_t &hud_vrect, i
 
 	if (!cl_loot_healthbar->integer || !CG_Loot_Enabled())
 		return;
+
+	CG_Loot_DrawAllBars(ps, hud_vrect, scale); // q2rpg: OpenTech2: every monster in sight gets its bars
 
 	const uint16_t info = (uint16_t)ps->stats[STAT_LOOT_BAR_INFO];
 	if (!(info & 0x8000))

@@ -1537,6 +1537,10 @@ static void Loot_UpdateShell(edict_t *ent)
 	if (st.freeze_end > level.time)
 		want = (int32_t)(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE); // white: frozen solid
 
+	// q2rpg: on OpenTech2 its effect shaders show the elements instead (g_optech2.cpp)
+	if (OT2_EffectShaders())
+		want = 0;
+
 	// applied each frame by M_SetEffects, which owns monster shell bits
 	st.shell = want;
 }
@@ -1862,6 +1866,19 @@ static void Loot_FlushDamageNumber(edict_t *ent)
 
 	edict_t *t = cl->loot_dmg_ent;
 	const vec3_t pos = {(t->absmin[0] + t->absmax[0]) * 0.5f, (t->absmin[1] + t->absmax[1]) * 0.5f, t->absmax[2] + 12.f};
+
+	// q2rpg: on OpenTech2, the engine draws the exact number at this monster (any number per frame, hidden
+	// behind walls); the stats below stay for the Steam version
+	static const char *const ot2_styles[] = {"damage", "damage_crit", "damage", "damage_shield", "damage_fire",
+	                                         "damage_corrosive", "damage_shock", "damage_cryo", "damage_explosive"};
+	if (OT2_WorldText(ent, pos, G_Fmt("{}", cl->loot_dmg_accum).data(), ot2_styles[std::clamp(cl->ot2_dmg_style, 0, 8)]))
+	{
+		cl->loot_dmg_accum = 0;
+		cl->loot_dmg_kind = 0;
+		cl->ot2_dmg_style = 0;
+		cl->loot_dmg_ent = nullptr;
+		return;
+	}
 	cl->ps.stats[STAT_LOOT_DMG_X] = (int16_t)std::clamp((int32_t)pos[0], -32767, 32767);
 	cl->ps.stats[STAT_LOOT_DMG_Y] = (int16_t)std::clamp((int32_t)pos[1], -32767, 32767);
 	cl->ps.stats[STAT_LOOT_DMG_Z] = (int16_t)std::clamp((int32_t)pos[2], -32767, 32767);
@@ -1918,6 +1935,17 @@ void Loot_RecordDamage(edict_t *targ, edict_t *inflictor, edict_t *attacker, int
 		// explosive has no status: an explosive gun's hit or a blast marks it
 		if (mod.id == MOD_LOOT_EXPLODE || (hit_gun && hit_gun->element == LOOT_ELEM_EXPLOSIVE))
 			targ->loot_hit_elements |= 1 << LOOT_ELEM_EXPLOSIVE;
+	}
+
+	// q2rpg: OpenTech2's number colour: the strongest kind this frame, elements by their status
+	if (kind >= cl->loot_dmg_kind)
+	{
+		const int32_t element_style = mod.id == MOD_LOOT_BURN ? 4 : mod.id == MOD_LOOT_MELT  ? 5
+		                                                        : mod.id == MOD_LOOT_SHOCK   ? 6
+		                                                        : mod.id == MOD_LOOT_FREEZE  ? 7
+		                                                        : mod.id == MOD_LOOT_EXPLODE ? 8
+		                                                                                     : 0;
+		cl->ot2_dmg_style = kind == 2 ? element_style : kind;
 	}
 
 	cl->loot_dmg_ent = targ;
@@ -4202,8 +4230,19 @@ static void Loot_Cmd_Dump(edict_t *ent)
 	}
 }
 
-static bool Loot_CheatCheck(edict_t *ent)
+// q2rpg: the loot cheat commands (spawning gear, monsters, XP, money, arenas) need developer 1 as well as
+// cheats, since cheats are always on in single player; players' own commands (take, inventory, stash,
+// trade, map, filter) stay open
+bool Loot_CheatCheck(edict_t *ent)
 {
+	static cvar_t *developer = gi.cvar("developer", "0", CVAR_NOFLAGS);
+
+	if (!developer->integer)
+	{
+		gi.LocClient_Print(ent, PRINT_HIGH, "That's a dev command: set developer 1 first\n");
+		return false;
+	}
+
 	if (game.maxclients > 1 && !sv_cheats->integer)
 	{
 		gi.LocClient_Print(ent, PRINT_HIGH, "$g_need_cheats");
@@ -4668,6 +4707,34 @@ void Loot_StatsLogMap()
 	fclose(csv);
 }
 
+// q2rpg: dev command: loot_pile [count]: a fountain of `count` random guns (default 40, at most 150), at
+// your level, from a spot 96 units ahead of you, to test loot physics, beams, sparkles and glow. Needs
+// developer 1 as well as cheats (cheats are always on in single player), so players don't stumble on it.
+static void Loot_Cmd_Pile(edict_t *ent)
+{
+	if (!Loot_CheatCheck(ent))
+		return;
+
+	const int32_t count = std::clamp(gi.argc() >= 2 ? atoi(gi.argv(1)) : 40, 1, 150);
+	edict_t *source = G_Spawn();
+
+	source->s.origin = Loot_SpotAhead(ent, ent->client->v_angle[YAW], 96.f, 24.f) + vec3_t{0, 0, 24};
+	source->mins = {-4, -4, -4};
+	source->maxs = {4, 4, 4};
+	gi.linkentity(source);
+	loot_drop_owner = nullptr;
+
+	for (int32_t i = 0; i < count; i++)
+	{
+		loot_weapon_t gun = Loot_RollRandom(2.f); // lucky: plenty of beams in the pile
+		Loot_SetLevel(gun, std::max(1, ent->client->pers.loot_level));
+		Loot_SpawnDrop(source, gun, false);
+	}
+
+	G_FreeEdict(source);
+	gi.LocClient_Print(ent, PRINT_HIGH, G_Fmt("{} guns dropped\n", count).data());
+}
+
 bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 {
 	if (deathmatch->integer)
@@ -4871,6 +4938,12 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 		Loot_Cmd_Filter(ent);
 		return true;
 	}
+	if (!Q_strcasecmp(cmd, "loot_pile")) // q2rpg: dev command (developer 1 + cheats)
+	{
+		Loot_Cmd_Pile(ent);
+		return true;
+	}
+
 	if (!Q_strcasecmp(cmd, "loot_spawn"))
 	{
 		Loot_Cmd_Spawn(ent);

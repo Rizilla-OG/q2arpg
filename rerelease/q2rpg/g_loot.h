@@ -228,6 +228,7 @@ void Grenade_ApplyElement(edict_t *targ, edict_t *attacker, int32_t damage); // 
 void Loot_QueueWelcome();                                                    // InitGame: console logo once the map is up
 void Loot_ApplyVisuals(edict_t *item);                                       // rarity glow on a floor item
 bool Loot_IsLootItem(const edict_t *item);                                   // floor gun, shield or grenade mod
+bool Loot_CheatCheck(edict_t *ent);                                          // q2rpg: dev commands: developer 1 plus cheats
 loot_rarity_t Loot_ItemRarity(const edict_t *item);                          // rarity of the loot an item carries
 
 // class mods (g_classmod.cpp)
