@@ -94,7 +94,8 @@ start a new game; type `keys` in the console to see it again.
 | `H` | Co-op: hand the gun you hold to the teammate you look at |
 | `R` | Reload |
 | Hold right mouse | Zoom |
-| `1`–`9` | Weapon slots; pick skills / shop items while a screen is open |
+| `1`–`4` | Gun slots (you carry four guns) |
+| `1`–`9` | Pick skills / shop items while a screen is open |
 
 Controller binds exist for split-screen but are **beta**.
 
