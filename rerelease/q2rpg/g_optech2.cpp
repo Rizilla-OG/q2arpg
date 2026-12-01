@@ -1,7 +1,9 @@
 // q2rpg: OpenTech2 extras (g_optech2.h). OpenTech2 calls OPtech2_GetExtension right
 // after loading the game library; the Steam engine never does, so nothing here runs there.
 #include "g_optech2.h"
-#include "g_loot.h" // q2rpg: Loot_IsLiveMonster (net fields)
+
+extern cgame_import_t cgi; // q2rpg: the client game's (cg_main.cpp), for the monster bars
+#include "g_loot.h"        // q2rpg: Loot_IsLiveMonster (net fields)
 
 #include <algorithm>
 #include <cmath>
@@ -48,6 +50,52 @@ static const ot2_netfields_ext_t ot2_netfields_extension = {OT2_NETFIELDS_EXT_VE
 // q2rpg: OpenTech2 asked for the net fields (Kex never does: nothing to send there)
 static bool ot2_netfields_on = false;
 
+// q2rpg: the client effects extension (see g_optech2.h): every effect stays the engine's; the import is kept
+// for the monster bars
+static const ot2_fx_import_t *ot2_fx_import;
+
+static void OT2_FxInit(const ot2_fx_import_t *import)
+{
+	ot2_fx_import = (import && import->version == OT2_FX_EXT_VERSION) ? import : nullptr;
+}
+
+static int32_t OT2_FxNotOurs(int32_t)
+{
+	return 0;
+}
+static int32_t OT2_FxNoTrails(void *)
+{
+	return 0;
+}
+static int32_t OT2_FxNoEvent(int32_t, int32_t, const float *)
+{
+	return 0;
+}
+static void OT2_FxNothing()
+{
+}
+
+struct ot2_fx_ext_t
+{
+	int32_t version;
+	void (*Init)(const ot2_fx_import_t *import);
+	int32_t (*ParseTempEntity)(int32_t type);
+	int32_t (*ParseMuzzleFlash)(int32_t kind);
+	int32_t (*EntityTrails)(void *ent);
+	int32_t (*EntityEvent)(int32_t number, int32_t event, const float *origin);
+	void (*RegisterMedia)();
+	void (*AddFrameEffects)();
+	void (*ClearEffects)();
+	void (*ClearModels)();
+	void *AddEntityModels; // the engine draws every entity
+	void *AddViewWeapon;
+	void *AddShadowLight;
+};
+
+static const ot2_fx_ext_t ot2_fx_extension = {OT2_FX_EXT_VERSION, OT2_FxInit, OT2_FxNotOurs, OT2_FxNotOurs, OT2_FxNoTrails,
+                                              OT2_FxNoEvent, OT2_FxNothing, OT2_FxNothing, OT2_FxNothing, OT2_FxNothing,
+                                              nullptr, nullptr, nullptr};
+
 // q2rpg: OpenTech2's names for its extensions ("optech2_server", "optech2_edit", "optech2_netfields")
 OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 {
@@ -56,6 +104,9 @@ OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 		ot2_netfields_on = true;
 		return (void *)&ot2_netfields_extension;
 	}
+
+	if (name && !strcmp(name, "optech2_fx"))
+		return (void *)&ot2_fx_extension;
 
 	if (name && !strcmp(name, "optech2_server"))
 		return (void *)&ot2_server_extension;
@@ -509,4 +560,55 @@ bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const
 
 	ot2_import->WorldText(to ? to->s.number - 1 : -1, &pos[0], text, style);
 	return true;
+}
+
+int32_t OT2_CG_MonsterBars(const vec3_t &eye, ot2_bar_t *out, int32_t max)
+{
+	if (!ot2_fx_import || !ot2_fx_import->NetFieldIndex || !ot2_fx_import->WorldVisible)
+		return -1;
+
+	const int32_t bar_field = ot2_fx_import->NetFieldIndex("loot_bar");
+	const int32_t foe_field = ot2_fx_import->NetFieldIndex("loot_foe");
+
+	if (bar_field < 0)
+		return -1;
+
+	const int32_t players = std::max(1, atoi(cgi.get_configstring(CS_MAXCLIENTS)));
+	const int32_t entities = ot2_fx_import->EntityCount();
+	int32_t count = 0;
+
+	for (int32_t e = 1; e < entities && count < max; e++)
+	{
+		ot2_netvalue_t bar, foe = {};
+
+		if (!ot2_fx_import->EntityNetField(e, bar_field, &bar, nullptr) || !(bar.i & (1 << 30)))
+			continue;
+
+		float origin[3], mins[3], maxs[3];
+		if (!ot2_fx_import->EntityBox(e, origin, mins, maxs))
+			continue;
+
+		const vec3_t middle = {origin[0] + (mins[0] + maxs[0]) * 0.5f, origin[1] + (mins[1] + maxs[1]) * 0.5f, origin[2] + (mins[2] + maxs[2]) * 0.5f};
+		const vec3_t top = {middle[0], middle[1], origin[2] + maxs[2] + 6.f};
+		const float distance = (middle - eye).length();
+
+		if (distance > 1280.f)
+			continue;
+
+		// q2rpg: one after a player keeps its bar behind walls; the rest need to be seen
+		if (foe_field >= 0)
+			ot2_fx_import->EntityNetField(e, foe_field, &foe, nullptr);
+
+		const bool after_player = foe.i >= 1 && foe.i <= players;
+
+		if (!after_player && !ot2_fx_import->WorldVisible(&eye[0], &middle[0]))
+			continue;
+
+		out[count].top = top;
+		out[count].bar = bar.i;
+		out[count].fade = distance <= 1024.f ? 1.f : 1.f - (distance - 1024.f) / 256.f;
+		count++;
+	}
+
+	return count;
 }

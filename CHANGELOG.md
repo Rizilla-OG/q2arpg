@@ -2,6 +2,11 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: Borderlands-style monster bars.** Every monster in sight within about 1000 units shows its
+  health and shield bars, fading in as you get near; the one you aim at or just hit keeps the full plate with
+  its level and tag. A monster behind a wall has no bar, unless it's after you. On the Steam version, the
+  one-target bar stays.
+
 - **On OpenTech2: sharper damage numbers.** Every hit shows its exact number over the monster it hit (no more
   rounding to 1.2k), as many at once as you hit, coloured by kind (crits yellow, elements their colour, shield
   hits blue), and they hide behind walls.

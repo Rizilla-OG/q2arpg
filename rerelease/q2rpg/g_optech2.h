@@ -121,3 +121,31 @@ bool OT2_UpdateNetFields(edict_t *ent);
 // q2rpg: floating text at pos (OpenTech2's world text: exact damage numbers, one per hit, hidden behind walls);
 // to: that player only, nullptr for everyone who can see it. False without OpenTech2 (use the stats instead).
 bool OT2_WorldText(const edict_t *to, const vec3_t &pos, const char *text, const char *style);
+
+// q2rpg: OpenTech2's client effects extension (optech2_fx, version 13): the mod hands every effect back to the
+// engine, and gets the engine's calls for reading other entities' net fields (the monster bars). The import
+// table mirrors optech2_fx_import_t: 30 entries the mod doesn't use, then the ones it does.
+constexpr int32_t OT2_FX_EXT_VERSION = 13;
+
+union ot2_netvalue_t
+{
+	int32_t i;
+	uint32_t u;
+	float f;
+};
+
+struct ot2_fx_import_t
+{
+	int32_t version;
+	void *unused[30]; // Printf ... CvarString
+	int32_t (*NetFieldIndex)(const char *name);
+	int32_t (*EntityNetField)(int32_t entnum, int32_t field, ot2_netvalue_t *current, ot2_netvalue_t *prev);
+	int32_t (*EntityCount)();
+	int32_t (*EntityBox)(int32_t entnum, float *origin, float *mins, float *maxs);
+	void *ProjectToScreen;
+	void *LoadFile;
+	void *FreeFile;
+	int32_t (*WorldVisible)(const float *from, const float *to); // version 13
+};
+
+#include "cg_optech2.h" // q2rpg: the client game's part (monster bars)
