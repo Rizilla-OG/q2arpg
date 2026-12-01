@@ -2,8 +2,16 @@
 
 ## Unreleased (next update)
 
+- **On OpenTech2: loot chests glow their colour,** red chests red and white chests white, in place of their
+  shells.
+
+- **On OpenTech2: shield effects.** A shielded monster's hex energy skin flashes where you hit it, shatters
+  when the shield breaks, and shimmers faintly while it recharges (in place of the blue shell flash, which the
+  Steam version keeps).
+
 - **Dev commands need `developer 1`.** Cheats are always on in single player, so the commands that skip
-  the loot loop now also need `developer 1` (console, or `+set developer 1` at launch; without it they answer like unknown commands): `give`, `loot_spawn`,
+  the loot loop, and every stock cheat (`god`, `noclip`, `notarget`, `spawn`, `teleport`, `kill_ai`...),
+  now also need `developer 1` (console, or `+set developer 1` at launch; without it they answer like unknown commands): `give`, `loot_spawn`,
   `loot_spawnmonster`, `loot_shield`, `loot_unique`, `loot_grenade`, `loot_relic`, `loot_classmod`, `loot_xp`,
   `loot_money`, `loot_ngplus`, `loot_chests`, `loot_arena`, `loot_raid`, and `loot_pile [count]`, which is back
   (a fountain of random guns, 40 by default, up to 150). Players' own commands (take, inventory, stash, sell,

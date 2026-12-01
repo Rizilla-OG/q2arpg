@@ -1167,12 +1167,7 @@ void Skill_Respec(edict_t *ent)
 
 static bool Skill_CheatCheck(edict_t *ent)
 {
-	if (game.maxclients > 1 && !sv_cheats->integer)
-	{
-		gi.LocClient_Print(ent, PRINT_HIGH, "$g_need_cheats");
-		return false;
-	}
-	return true;
+	return Loot_CheatCheck(ent); // q2rpg: developer 1 plus cheats
 }
 
 bool Skill_ClientCommand(edict_t *ent, const char *cmd)

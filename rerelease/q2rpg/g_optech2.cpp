@@ -470,8 +470,14 @@ enum ot2_fx_t : int32_t
 	OT2_FX_BURNING = 2,
 	OT2_FX_SHOCK = 3,
 	OT2_FX_DISSOLVE = 4,
-	OT2_FX_GLOW = 7
+	OT2_FX_GLOW = 7,
+	OT2_FX_SHIELD = 8,
+	OT2_FX_SHIELD_BREAK = 9,
+	OT2_FX_PAINT = 10
 };
+
+constexpr gtime_t OT2_SHIELD_BREAK_TIME = 500_ms; // the break's crackle
+constexpr gtime_t OT2_SHIELD_HIT_TIME = 400_ms;   // a hit's flash fades over this
 
 // q2rpg: floor loot glows in its rarity's colour (common doesn't)
 static const int32_t ot2_rarity_glow[] = {0, 0x40ff40, 0x3d8bff, 0xb048ff, 0xff9a1f, 0x30ffe8};
@@ -512,6 +518,16 @@ bool OT2_UpdateNetFields(edict_t *ent)
 
 	if (!(ent->svflags & SVF_MONSTER))
 	{
+		// q2rpg: loot chests glow red (rare) or white (common) in place of their shell (g_chest.cpp)
+		if (ent->classname && !strcmp(ent->classname, "loot_chest"))
+		{
+			ent->s.effects &= ~EF_COLOR_SHELL;
+			ent->s.renderfx &= ~(RF_SHELL_RED | RF_SHELL_GREEN | RF_SHELL_BLUE);
+			ent->ot2_fx = OT2_Fx(OT2_FX_PAINT, 1.f);
+			ent->ot2_fx_color = ent->style == 1 ? 0xff1a1a : 0xffffff;
+			return false;
+		}
+
 		if (Loot_IsLootItem(ent))
 		{
 			const int32_t rarity = std::clamp((int32_t)Loot_ItemRarity(ent), 0, 5);
@@ -546,6 +562,35 @@ bool OT2_UpdateNetFields(edict_t *ent)
 		}
 		else if (st.chill_end > level.time)
 			ent->ot2_fx = OT2_Fx(OT2_FX_FROZEN, 0.4f); // chilled: a light frost
+
+		// q2rpg: its shield: breaking, then a hit's flash, show over the elements; a faint shimmer while it
+		// recharges shows only when nothing else does
+		if (ent->loot_mshield_max > 0)
+		{
+			const bool broke_now = ent->ot2_prev_mshield > 0 && ent->loot_mshield <= 0;
+			const bool recharging = ent->loot_mshield > ent->ot2_prev_mshield && ent->loot_mshield < ent->loot_mshield_max;
+
+			if (broke_now)
+				ent->ot2_shield_broke = level.time;
+
+			const gtime_t since_break = level.time - ent->ot2_shield_broke;
+			const gtime_t since_hit = level.time - ent->loot_mshield_hit;
+
+			if (ent->ot2_shield_broke > 0_ms && since_break < OT2_SHIELD_BREAK_TIME)
+			{
+				ent->ot2_fx = OT2_Fx(OT2_FX_SHIELD_BREAK, 1.f - since_break.seconds() / OT2_SHIELD_BREAK_TIME.seconds());
+				ent->ot2_fx_color = 0;
+			}
+			else if (ent->loot_mshield > 0 && ent->loot_mshield_hit > 0_ms && since_hit < OT2_SHIELD_HIT_TIME)
+			{
+				ent->ot2_fx = OT2_Fx(OT2_FX_SHIELD, 1.f - 0.7f * since_hit.seconds() / OT2_SHIELD_HIT_TIME.seconds());
+				ent->ot2_fx_color = 0;
+			}
+			else if (recharging && !ent->ot2_fx)
+				ent->ot2_fx = OT2_Fx(OT2_FX_SHIELD, 0.3f);
+
+			ent->ot2_prev_mshield = ent->loot_mshield;
+		}
 
 		ent->ot2_loot_bar = OT2_LootBar(ent);
 		ent->ot2_loot_foe = (ent->enemy && ent->enemy->inuse) ? (int16_t)ent->enemy->s.number : 0;

@@ -2,6 +2,7 @@
 // Licensed under the GNU General Public License 2.0.
 #include "g_local.h"
 #include "bots/bot_includes.h"
+#include "q2rpg/g_optech2.h" // q2rpg: OpenTech2's effect shaders
 
 //
 // monster weapons
@@ -504,8 +505,8 @@ void M_SetEffects(edict_t *ent)
 		ent->s.renderfx |= RF_SHELL_RED | RF_SHELL_GREEN;
 	}
 
-	// q2rpg: shield hit flash
-	if (ent->loot_mshield_flash > level.time)
+	// q2rpg: shield hit flash (OpenTech2 draws its shield effect instead)
+	if (ent->loot_mshield_flash > level.time && !OT2_EffectShaders())
 	{
 		ent->s.effects |= EF_COLOR_SHELL;
 		ent->s.renderfx |= RF_SHELL_BLUE;
