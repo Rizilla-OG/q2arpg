@@ -2,16 +2,36 @@
 
 ## Unreleased (next update)
 
+## 0.9.14
+
+### On OpenTech2
+
+- **Played on OpenTech2 M3 preview 1** (it comes in the download), with its effect shaders, toon explosions
+  and engine damage numbers.
 - **On OpenTech2: element-coloured explosions.** Elemental rockets, grenades, shield novas, explosive procs and
   skill blasts go off in their element's colour (shock blue, corrosive green, cryo ice; fire and explosive keep
   the fireball's orange). Dev command `loot_blast <element 0-5> [scale]` (needs `developer 1`) sets one off about 320 units ahead to preview them.
-
 - **On OpenTech2: loot chests glow their colour,** red chests red and white chests white, in place of their
   shells.
+- **On OpenTech2: shield effects.** A shielded monster's shield is a bubble of glowing hex cells floating just
+  off its body: it flares when you hit it, shatters cell by cell when the shield breaks, and shimmers faintly
+  while it recharges (in place of the blue shell flash, which the Steam version keeps).
+- **On OpenTech2: loot glows in its rarity colour** (uncommon green, rare blue, epic purple, legendary orange,
+  mythic cyan), alongside the rarity beam.
+- **On OpenTech2: Borderlands-style monster bars.** Every monster in sight within about 1000 units shows its
+  health and shield bars, fading in as you get near; the one you aim at or just hit keeps the full plate with
+  its level and tag. A monster behind a wall has no bar, unless it's after you. On the Steam version, the
+  one-target bar stays.
+- **On OpenTech2: sharper damage numbers.** Every hit shows its exact number over the monster it hit (no more
+  rounding to 1.2k), as many at once as you hit, coloured by kind (crits yellow, elements their colour, shield
+  hits blue), and they hide behind walls.
+- **On OpenTech2: elements show on monsters.** A frozen monster turns to ice, a burning one chars with
+  flames crawling up it, shocked ones crackle with arcs, corrosive ones burn acid green, and chilled ones frost
+  over lightly (OpenTech2's effect shaders, in place of the coloured shells, which the Steam version keeps).
+- **On OpenTech2: corpses dissolve.** A dead monster lies there for 8 seconds, then burns away over a second and
+  a half (`g_corpse_dissolve 0` keeps them).
 
-- **On OpenTech2: shield effects.** A shielded monster's hex energy skin flashes where you hit it, shatters
-  when the shield breaks, and shimmers faintly while it recharges (in place of the blue shell flash, which the
-  Steam version keeps).
+### Changed
 
 - **Dev commands need `developer 1`.** Cheats are always on in single player, so the commands that skip
   the loot loop, and every stock cheat (`god`, `noclip`, `notarget`, `spawn`, `teleport`, `kill_ai`...),
@@ -21,23 +41,7 @@
   (a fountain of random guns, 40 by default, up to 150). Players' own commands (take, inventory, stash, sell,
   trade, map, filter) are unchanged.
 
-- **On OpenTech2: loot glows in its rarity colour** (uncommon green, rare blue, epic purple, legendary orange,
-  mythic cyan), alongside the rarity beam.
-
-- **On OpenTech2: Borderlands-style monster bars.** Every monster in sight within about 1000 units shows its
-  health and shield bars, fading in as you get near; the one you aim at or just hit keeps the full plate with
-  its level and tag. A monster behind a wall has no bar, unless it's after you. On the Steam version, the
-  one-target bar stays.
-
-- **On OpenTech2: sharper damage numbers.** Every hit shows its exact number over the monster it hit (no more
-  rounding to 1.2k), as many at once as you hit, coloured by kind (crits yellow, elements their colour, shield
-  hits blue), and they hide behind walls.
-
-- **On OpenTech2: elements show on monsters.** A frozen monster turns to ice, a burning one chars with
-  flames crawling up it, shocked ones crackle with arcs, corrosive ones burn acid green, and chilled ones frost
-  over lightly (OpenTech2's effect shaders, in place of the coloured shells, which the Steam version keeps).
-- **On OpenTech2: corpses dissolve.** A dead monster lies there for 8 seconds, then burns away over a second and
-  a half (`g_corpse_dissolve 0` keeps them).
+### Fixed
 
 - **Elemental tracers start at the gun.** A shot's coloured tracer used to start beside your eyes, so it
   seemed to come from under the screen (or its middle) and jump about when you turned; it now runs from the
