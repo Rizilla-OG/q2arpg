@@ -2,9 +2,9 @@
 
 ## Unreleased (next update)
 
-- **Elemental tracers fly.** A shot's coloured tracer now streaks from your gun to what it hit instead of
-  hanging in the air for a moment, and starts at the barrel instead of under the screen (it used to seem to come from below, and jump when
-  you turned or strafed while firing).
+- **Elemental tracers start at the gun.** A shot's coloured tracer used to start beside your eyes, so it
+  seemed to come from under the screen (or its middle) and jump about when you turned; it now runs from the
+  barrel's tip to what you hit.
 
 ## 0.9.13
 

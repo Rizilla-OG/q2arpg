@@ -176,48 +176,36 @@ THINK(lootfx_free_think)(edict_t *self)->void
 	G_FreeEdict(self);
 }
 
-// q2rpg: how long a tracer streak takes to reach what it hit
-constexpr gtime_t LOOTFX_TRACER_TIME = 100_ms;
-
-// q2rpg: a tracer flies: its back end races from the muzzle to the hit point
-// (move_origin to old_origin), so the streak shrinks into the target. A beam
-// that stayed put in the world would slide off the gun when the view turns.
-THINK(lootfx_tracer_think)(edict_t *self)->void
-{
-	const float frac = (level.time - self->timestamp).seconds() / LOOTFX_TRACER_TIME.seconds();
-
-	if (frac >= 1.0f)
-	{
-		G_FreeEdict(self);
-		return;
-	}
-
-	self->s.origin = self->move_origin + (self->s.old_origin - self->move_origin) * frac;
-	self->nextthink = level.time + FRAME_TIME_MS;
-	gi.linkentity(self);
-}
-
 void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 {
 	const loot_element_t element = LootFx_ShotElement(shooter);
 	if (!element)
 		return;
 
-	// q2rpg: a shot starts beside the eye (the machine gun's is 0 forward), but the gun is drawn further out:
-	// start the tracer along the shot, about where the barrel's tip shows, or it seems to come from under the
-	// screen. Half way on very close shots.
-	vec3_t dir = end - start;
-	const float length = dir.normalize();
-	const vec3_t muzzle = start + dir * std::min(40.f, length * 0.5f);
+	// q2rpg: a shot starts beside the eye (the machine gun's right under it), but the gun is drawn out to the
+	// side: a tracer from the shot's start comes from under the screen's middle. A player's tracer starts at
+	// where the barrel's tip shows instead (40 forward, 12 to the gun hand's side, 7 down from the eye), or
+	// half way to what it hit, if that's nearer.
+	vec3_t muzzle = start;
+
+	if (shooter->client)
+	{
+		vec3_t forward, right, up;
+		AngleVectors(shooter->client->v_angle, forward, right, up);
+		const float side = shooter->client->pers.hand == LEFT_HANDED ? -12.f : shooter->client->pers.hand == CENTER_HANDED ? 0.f
+		                                                                                                                   : 12.f;
+		const vec3_t eye = shooter->s.origin + vec3_t{0, 0, (float)shooter->viewheight};
+		const vec3_t tip = eye + forward * 40.f + right * side + up * -7.f;
+
+		muzzle = (end - eye).length() > 80.f ? tip : eye + (end - eye) * 0.5f;
+	}
 
 	edict_t *tracer = LootFx_SpawnBeam(element_tracer_colors[element], 2);
 	tracer->classname = "loot_tracer";
 	tracer->s.origin = muzzle;
 	tracer->s.old_origin = end;
-	tracer->move_origin = muzzle;
-	tracer->timestamp = level.time;
-	tracer->think = lootfx_tracer_think;
-	tracer->nextthink = level.time + FRAME_TIME_MS;
+	tracer->think = lootfx_free_think;
+	tracer->nextthink = level.time + 100_ms;
 	gi.linkentity(tracer);
 }
 
