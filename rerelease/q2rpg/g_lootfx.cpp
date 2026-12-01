@@ -203,11 +203,18 @@ void LootFx_Tracer(edict_t *shooter, const vec3_t &start, const vec3_t &end)
 	if (!element)
 		return;
 
+	// q2rpg: a shot starts beside the eye (the machine gun's is 0 forward), but the gun is drawn further out:
+	// start the tracer along the shot, about where the barrel's tip shows, or it seems to come from under the
+	// screen. Half way on very close shots.
+	vec3_t dir = end - start;
+	const float length = dir.normalize();
+	const vec3_t muzzle = start + dir * std::min(40.f, length * 0.5f);
+
 	edict_t *tracer = LootFx_SpawnBeam(element_tracer_colors[element], 2);
 	tracer->classname = "loot_tracer";
-	tracer->s.origin = start;
+	tracer->s.origin = muzzle;
 	tracer->s.old_origin = end;
-	tracer->move_origin = start;
+	tracer->move_origin = muzzle;
 	tracer->timestamp = level.time;
 	tracer->think = lootfx_tracer_think;
 	tracer->nextthink = level.time + FRAME_TIME_MS;

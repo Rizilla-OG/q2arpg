@@ -3,7 +3,8 @@
 ## Unreleased (next update)
 
 - **Elemental tracers fly.** A shot's coloured tracer now streaks from your gun to what it hit instead of
-  hanging in the air for a moment, so it no longer jumps off the barrel when you turn or strafe while firing.
+  hanging in the air for a moment, and starts at the barrel instead of under the screen (it used to seem to come from below, and jump when
+  you turned or strafed while firing).
 
 ## 0.9.13
 
