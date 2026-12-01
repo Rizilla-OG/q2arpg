@@ -2,6 +2,9 @@
 
 ## Unreleased (next update)
 
+- **Dev command `loot_pile [count]` is back:** a fountain of random guns (40 by default, up to 150) to
+  test loot. It needs `developer 1` as well as cheats, so players won't run into it.
+
 - **On OpenTech2: loot glows in its rarity colour** (uncommon green, rare blue, epic purple, legendary orange,
   mythic cyan), alongside the rarity beam.
 

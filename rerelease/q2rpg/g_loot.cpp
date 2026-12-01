@@ -4696,6 +4696,42 @@ void Loot_StatsLogMap()
 	fclose(csv);
 }
 
+// q2rpg: dev command: loot_pile [count]: a fountain of `count` random guns (default 40, at most 150), at
+// your level, from a spot 96 units ahead of you, to test loot physics, beams, sparkles and glow. Needs
+// developer 1 as well as cheats (cheats are always on in single player), so players don't stumble on it.
+static void Loot_Cmd_Pile(edict_t *ent)
+{
+	static cvar_t *developer = gi.cvar("developer", "0", CVAR_NOFLAGS);
+
+	if (!developer->integer)
+	{
+		gi.LocClient_Print(ent, PRINT_HIGH, "loot_pile is a dev command: launch with +set developer 1\n");
+		return;
+	}
+
+	if (!Loot_CheatCheck(ent))
+		return;
+
+	const int32_t count = std::clamp(gi.argc() >= 2 ? atoi(gi.argv(1)) : 40, 1, 150);
+	edict_t *source = G_Spawn();
+
+	source->s.origin = Loot_SpotAhead(ent, ent->client->v_angle[YAW], 96.f, 24.f) + vec3_t{0, 0, 24};
+	source->mins = {-4, -4, -4};
+	source->maxs = {4, 4, 4};
+	gi.linkentity(source);
+	loot_drop_owner = nullptr;
+
+	for (int32_t i = 0; i < count; i++)
+	{
+		loot_weapon_t gun = Loot_RollRandom(2.f); // lucky: plenty of beams in the pile
+		Loot_SetLevel(gun, std::max(1, ent->client->pers.loot_level));
+		Loot_SpawnDrop(source, gun, false);
+	}
+
+	G_FreeEdict(source);
+	gi.LocClient_Print(ent, PRINT_HIGH, G_Fmt("{} guns dropped\n", count).data());
+}
+
 bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 {
 	if (deathmatch->integer)
@@ -4899,6 +4935,12 @@ bool Loot_ClientCommand(edict_t *ent, const char *cmd)
 		Loot_Cmd_Filter(ent);
 		return true;
 	}
+	if (!Q_strcasecmp(cmd, "loot_pile")) // q2rpg: dev command (developer 1 + cheats)
+	{
+		Loot_Cmd_Pile(ent);
+		return true;
+	}
+
 	if (!Q_strcasecmp(cmd, "loot_spawn"))
 	{
 		Loot_Cmd_Spawn(ent);
