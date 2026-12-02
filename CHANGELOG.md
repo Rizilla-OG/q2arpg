@@ -2,6 +2,10 @@
 
 ## Unreleased (next update)
 
+- **Ammo magnet.** Ammo you have room for comes to you like cash: dropped ammo in sight within 256 units flies
+  over, and ammo placed in the map is taken from 96 units away (it doesn't move, so co-op partners still find it).
+  Ammo you're full of stays on the floor. Not in deathmatch.
+
 ### On OpenTech2
 
 - **Map ammo and guns are physical.** In single player and co-op, ammo and guns placed in the map lie as rigid

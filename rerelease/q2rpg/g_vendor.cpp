@@ -5,6 +5,7 @@
 
 #include "../g_local.h"
 #include "g_gui.h"
+#include "g_optech2.h" // q2rpg: ammo magnet takes a drop out of the physics world while it flies
 
 //==========================================================================
 // Prices
@@ -1440,4 +1441,135 @@ bool Vendor_ClientCommand(edict_t *ent, const char *cmd)
 	}
 
 	return false;
+}
+
+//==========================================================================
+// Ammo magnet
+//==========================================================================
+
+// q2rpg: ammo the player has room for comes to them, like cash. Ammo dropped by monsters and chests
+// flies over once it can be picked up (in sight, within AMMO_MAGNET_RANGE). Ammo placed in the map
+// never moves: it's taken from AMMO_GRAB_RANGE instead, so a co-op box shared by everyone doesn't
+// slide away from the other players, and a mapper's targets on pickup still fire (Touch_Item).
+// The scan runs from each player a few times a second: the cost follows the players, not the items.
+constexpr float AMMO_MAGNET_RANGE = 256.f;
+constexpr float AMMO_GRAB_RANGE = 96.f;  // map-placed ammo is taken this close
+constexpr float AMMO_TAKE_RANGE = 40.f;  // flying ammo is taken this close (under a frame of flight)
+constexpr float AMMO_FLY_SPEED = 600.f;
+constexpr float AMMO_LOSE_RANGE = AMMO_MAGNET_RANGE * 1.5f; // flying ammo drops if the player gets this far
+constexpr gtime_t AMMO_SCAN_INTERVAL = 100_ms;
+
+// room for more of it (the stock pickup refuses ammo you're full of; it would sit at your feet)
+static bool Ammo_HasRoom(const edict_t *item, const edict_t *player)
+{
+	const gitem_t *it = item->item;
+	if (!it || !(it->flags & IF_AMMO) || it->tag < AMMO_BULLETS || it->tag >= AMMO_MAX)
+		return false;
+	const gclient_t *cl = player->client;
+	return cl->pers.inventory[it->id] < cl->pers.max_ammo[it->tag];
+}
+
+static bool Ammo_Magnetic(const edict_t *item, const edict_t *player)
+{
+	if (!item->inuse || !item->item || item->solid != SOLID_TRIGGER || (item->svflags & SVF_NOCLIENT))
+		return false;
+	if (item->touch != Touch_Item) // a monster's drop becomes touchable after a second (drop_make_touchable)
+		return false;
+	if (item->spawnflags.has(SPAWNFLAG_ITEM_DROPPED_PLAYER)) // a player threw it away
+		return false;
+	if (Loot_IsLootItem(item) || Loot_HiddenFrom(item, player))
+		return false;
+	if (coop->integer && P_UseCoopInstancedItems() && item->item_picked_up_by[player->s.number - 1])
+		return false; // this player already has their share
+	return Ammo_HasRoom(item, player);
+}
+
+// only drops fly: a map item never moves, and in instanced co-op a shared drop stays put for the others
+static bool Ammo_CanFly(const edict_t *item)
+{
+	if (!item->spawnflags.has(SPAWNFLAG_ITEM_DROPPED))
+		return false;
+	if (coop->integer && P_UseCoopInstancedItems() && !(item->svflags & SVF_INSTANCED))
+		return false;
+	return true;
+}
+
+static bool Ammo_InSight(const edict_t *item, const edict_t *player)
+{
+	const vec3_t eye = player->s.origin + vec3_t{0, 0, (float)player->viewheight};
+	return gi.traceline(OT2_Middle(item), eye, item, MASK_SOLID).fraction >= 1.f;
+}
+
+static void Ammo_StopFlying(edict_t *self)
+{
+	self->enemy = nullptr;
+	self->think = nullptr;
+	self->nextthink = 0_ms;
+	self->velocity = {};
+	self->movetype = MOVETYPE_TOSS;
+	OT2_MakeRigidDrop(self, false, true); // q2rpg: OpenTech2: a body again, where it is
+	gi.linkentity(self);
+}
+
+THINK(ammo_fly_think)(edict_t *self)->void
+{
+	edict_t *player = self->enemy;
+	if (!player || !player->inuse || !player->client || player->health <= 0 || !Ammo_Magnetic(self, player))
+	{
+		Ammo_StopFlying(self);
+		return;
+	}
+
+	const vec3_t to = (player->s.origin - self->s.origin);
+	const float dist = to.length();
+	if (dist > AMMO_LOSE_RANGE)
+	{
+		Ammo_StopFlying(self);
+		return;
+	}
+
+	if (dist < AMMO_TAKE_RANGE)
+	{
+		Touch_Item(self, player, null_trace, true); // may free self
+		if (self->inuse && self->think == ammo_fly_think)
+			Ammo_StopFlying(self); // not taken (instanced co-op keeps it): drop it here
+		return;
+	}
+
+	self->velocity = to.normalized() * AMMO_FLY_SPEED;
+	self->nextthink = level.time + FRAME_TIME_MS;
+}
+
+void Vendor_AmmoMagnet(edict_t *player)
+{
+	if (deathmatch->integer || !player->client || player->health <= 0 || player->client->resp.spectator)
+		return;
+
+	static gtime_t next_scan[MAX_CLIENTS];
+	gtime_t &next = next_scan[(player->s.number - 1) % MAX_CLIENTS];
+	if (next > level.time + 1_sec) // left over from a previous map
+		next = 0_ms;
+	if (level.time < next)
+		return;
+	next = level.time + AMMO_SCAN_INTERVAL;
+
+	for (edict_t *item = nullptr; (item = findradius(item, player->s.origin, AMMO_MAGNET_RANGE)) != nullptr;)
+	{
+		if (item->think == ammo_fly_think || !Ammo_Magnetic(item, player) || !Ammo_InSight(item, player))
+			continue;
+
+		if (Ammo_CanFly(item))
+		{
+			OT2_RemoveBody(item); // q2rpg: OpenTech2: out of the physics world while it flies
+			item->movetype = MOVETYPE_NOCLIP; // straight line, out of pits and over ledges
+			item->avelocity = {};
+			item->enemy = player;
+			item->think = ammo_fly_think;
+			item->nextthink = level.time + FRAME_TIME_MS;
+			continue;
+		}
+
+		if ((OT2_Middle(item) - player->s.origin).length() <= AMMO_GRAB_RANGE)
+			Touch_Item(item, player, null_trace, false); // may free item; findradius only reads the next slot on
+	}
 }

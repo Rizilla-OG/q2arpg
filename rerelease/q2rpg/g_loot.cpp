@@ -3922,6 +3922,7 @@ void Loot_SetStats(edict_t *ent)
 	Rift_PlayerFrame(ent);
 	Raid_PlayerFrame(ent);  // q2rpg
 	Arena_PlayerFrame(ent); // q2rpg
+	Vendor_AmmoMagnet(ent); // q2rpg: ammo comes to you, like cash
 
 	// mapper's worldspawn loot_start_level: lift players who come in below it
 	if (std::min(level.loot_start_level, Loot_LevelCap()) > cl->pers.loot_level && ent->health > 0) // capped, or it would heal every frame

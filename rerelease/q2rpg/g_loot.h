@@ -333,6 +333,7 @@ edict_t *Loot_SpawnOmega(const vec3_t &origin, const vec3_t &angles, const char 
 void Loot_RiftDrops(const vec3_t &where, int32_t count, int32_t tier);                       // g_loot.cpp: rift reward burst
 void Loot_ChestDrops(const vec3_t &where, bool red_chest, edict_t *owner, edict_t *opener);  // g_loot.cpp: loot chest burst
 void Vendor_SpawnCashPile(edict_t *source, float amount, edict_t *owner);                    // g_vendor.cpp: a cash pile tossed from source
+void Vendor_AmmoMagnet(edict_t *player);                                                      // g_vendor.cpp: ammo the player can carry comes to them (Loot_SetStats)
 const char *Loot_ArchName(loot_archetype_t archetype);                                       // gun type name ("Pistol")
 int32_t Prof_Level(const edict_t *ent, int32_t archetype);                                   // g_prof.cpp: weapon proficiency 0-15
 float Prof_Mult(const edict_t *ent, int32_t archetype);                                      // 1 + 1% per proficiency level
