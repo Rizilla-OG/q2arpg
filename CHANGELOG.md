@@ -2,6 +2,12 @@
 
 ## Unreleased (next update)
 
+### On OpenTech2
+
+- **Map ammo and guns are physical.** In single player and co-op, ammo and guns placed in the map lie as rigid
+  bodies: explosions throw them and bullets shove them (and any loose loot or gibs they pass through). Items the
+  mapper hangs in the air, hides, links to a trigger or sets on a lift stay put. `g_physics_items 0` turns it off.
+
 ## 0.9.15
 
 ### On OpenTech2

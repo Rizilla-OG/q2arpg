@@ -118,12 +118,16 @@ OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 }
 
 static cvar_t *g_corpse_dissolve;
+static cvar_t *g_physics_items; // q2rpg: map ammo and guns are rigid bodies, and shots push bodies
 
 void OT2_InitCvars()
 {
 	g_physics = gi.cvar("g_physics", "1", CVAR_ARCHIVE);
 	// q2rpg: corpses dissolve a few seconds after death (OpenTech2's effect shaders), then go away
 	g_corpse_dissolve = gi.cvar("g_corpse_dissolve", "1", CVAR_ARCHIVE);
+	// q2rpg: ammo and guns placed in the map lie as rigid bodies (explosions and shots knock them about),
+	// and bullets push every loose body they pass through; 0 leaves map items stock
+	g_physics_items = gi.cvar("g_physics_items", "1", CVAR_ARCHIVE);
 }
 
 const char *OT2_RebindHint()
@@ -331,6 +335,84 @@ void OT2_MakeRigidDrop(edict_t *drop, bool gun, bool still)
 		drop->s.effects &= ~(EF_ROTATE | EF_BOB);
 	else
 		drop->avelocity = {};
+}
+
+// q2rpg: map-placed ammo and guns (single player and co-op) become rigid bodies at rest where droptofloor put
+// them, like placed loot: explosions (OT2_RadialPush) and shots (OT2_ShotPush) knock them about. Left stock:
+// deathmatch (items respawn at their spot), items the mapper hangs in the air (no_drop), shows (no_touch),
+// hides (trigger_spawn) or links (team, targetname), and items resting on a door, lift or train.
+void OT2_MakeMapItemRigid(edict_t *ent)
+{
+	if (deathmatch->integer || !ent || !ent->inuse || !ent->item || !OT2_HasPhysics() || !g_physics_items->integer)
+		return;
+	if (!(ent->item->flags & IF_AMMO) && !ent->loot.valid)
+		return;
+	if (ent->spawnflags.has(SPAWNFLAG_ITEM_NO_DROP | SPAWNFLAG_ITEM_NO_TOUCH | SPAWNFLAG_ITEM_TRIGGER_SPAWN))
+		return;
+	if (ent->team || ent->targetname || ent->solid != SOLID_TRIGGER || ent->movetype != MOVETYPE_TOSS ||
+	    (ent->svflags & SVF_NOCLIENT))
+		return;
+
+	const trace_t below = gi.trace(ent->s.origin, ent->mins, ent->maxs, ent->s.origin - vec3_t{0, 0, 4}, ent, MASK_SOLID);
+	if (below.fraction < 1.f && below.ent && below.ent != world)
+		return; // on a mover: a body wouldn't ride it
+
+	OT2_MakeRigidDrop(ent, ent->loot.valid, true);
+}
+
+// q2rpg: a bullet from start to end shoves every loose rigid body it passes through (loot, ammo, gibs lying
+// in trigger space) along its path, at the point it passes nearest the body's middle, so it spins as well.
+// Items are triggers: bullets go through them, so they're found with BoxEdicts along the path, a chunk at a
+// time to keep each box small.
+void OT2_ShotPush(const vec3_t &start, const vec3_t &end, float speed)
+{
+	if (!OT2_HasPhysics() || !g_physics_items->integer || !ot2_import->PhysImpulse || !ot2_import->PhysBodyCount ||
+	    !ot2_import->PhysBodyCount())
+		return;
+
+	vec3_t dir = end - start;
+	const float length = dir.normalize();
+	if (length < 1.f)
+		return;
+
+	constexpr float chunk = 512.f;
+	constexpr float pad = 32.f; // a body's middle can sit this far outside its trigger box's line
+	constexpr size_t max_list = 64;
+	constexpr size_t max_pushed = 16;
+	edict_t *pushed[max_pushed];
+	size_t num_pushed = 0;
+
+	for (float from = 0.f; from < length && num_pushed < max_pushed; from += chunk)
+	{
+		const vec3_t a = start + dir * from;
+		const vec3_t b = start + dir * std::min(length, from + chunk);
+		vec3_t mins, maxs;
+		for (int32_t i = 0; i < 3; i++)
+		{
+			mins[i] = std::min(a[i], b[i]) - pad;
+			maxs[i] = std::max(a[i], b[i]) + pad;
+		}
+
+		edict_t *list[max_list];
+		const size_t count = std::min(gi.BoxEdicts(mins, maxs, list, max_list, AREA_TRIGGERS, nullptr, nullptr), max_list);
+		for (size_t n = 0; n < count && num_pushed < max_pushed; n++)
+		{
+			edict_t *e = list[n];
+			if (!e->inuse || e->movetype != MOVETYPE_PHYSICS || !e->loot_phys_body)
+				continue;
+			if (std::find(pushed, pushed + num_pushed, e) != pushed + num_pushed)
+				continue; // already pushed from the last chunk
+
+			const vec3_t middle = OT2_Middle(e);
+			const float along = std::clamp((middle - start).dot(dir), 0.f, length);
+			const vec3_t nearest = start + dir * along;
+			if ((middle - nearest).length() > e->loot_phys_half.length())
+				continue; // the box was a near miss
+
+			OT2_Push(e, nearest, dir, speed);
+			pushed[num_pushed++] = e;
+		}
+	}
 }
 
 // spawning from entity text (g_spawn.cpp)

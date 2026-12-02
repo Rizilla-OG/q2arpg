@@ -79,6 +79,12 @@ void OT2_Push(edict_t *ent, const vec3_t &point, const vec3_t &dir, float speed)
 // q2rpg: an explosion pushes every rigid body near center outwards
 void OT2_RadialPush(const vec3_t &center, float radius, float strength);
 
+// q2rpg: a bullet's path shoves the loose rigid bodies it passes through (g_physics_items)
+void OT2_ShotPush(const vec3_t &start, const vec3_t &end, float speed);
+
+// q2rpg: map-placed ammo and guns become rigid bodies at rest (single player and co-op, g_physics_items)
+void OT2_MakeMapItemRigid(edict_t *ent);
+
 void OT2_InitCvars();
 
 // q2rpg: a loot drop becomes a rigid body that tumbles and lands (stock when there's no physics);

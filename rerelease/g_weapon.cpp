@@ -1,6 +1,7 @@
 // Copyright (c) ZeniMax Media Inc.
 // Licensed under the GNU General Public License 2.0.
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 
 /*
 =================
@@ -317,6 +318,7 @@ static void fire_lead(edict_t *self, const vec3_t &start, const vec3_t &aimdir, 
 	}
 
 	LootFx_Tracer(self, start, args.tr.endpos); // q2rpg: elemental tracer
+	OT2_ShotPush(start, args.tr.endpos, std::max(damage, kick) * 20.f); // q2rpg: OpenTech2: bullets shove loose loot and ammo
 
 	// q2rpg: Ricochet legendary - pellets that hit the world bounce once
 	static int32_t ricochet_depth = 0;

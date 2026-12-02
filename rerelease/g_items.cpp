@@ -1,6 +1,7 @@
 // Copyright (c) ZeniMax Media Inc.
 // Licensed under the GNU General Public License 2.0.
 #include "g_local.h"
+#include "q2rpg/g_optech2.h" // q2rpg
 #include "bots/bot_includes.h"
 
 bool Pickup_Weapon(edict_t *ent, edict_t *other);
@@ -1205,6 +1206,7 @@ THINK(droptofloor) (edict_t *ent) -> void
 	}
 
 	Loot_OnItemSpawned(ent); // q2rpg: map weapons become rolled guns
+	OT2_MakeMapItemRigid(ent); // q2rpg: OpenTech2: map ammo and guns lie as rigid bodies
 
 	ent->watertype = gi.pointcontents(ent->s.origin);
 	gi.linkentity(ent);
