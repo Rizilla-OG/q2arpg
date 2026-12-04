@@ -5,8 +5,8 @@
 - **Selling a map's weapon counts like picking it up.** Selling a gun the map places for an objective or a secret
   (the Super Shotgun in Lost Station and in Installation) now completes that objective or counts that secret,
   as taking or stashing it does. Thanks NeonKnightOA.
-- **Objective and secret guns are top rolls.** A gun the map ties to an objective or a secret is always Legendary
-  (Mythic in NG+), the best of 32 rolls. Thanks NeonKnightOA for the idea.
+- **Objective and secret guns are Rare or better.** A gun the map ties to an objective or a secret is always blue
+  or better. Thanks NeonKnightOA for the idea.
 - **No surprise shot after a reload.** A click on an empty magazine just reloads; it no longer fires a shot the
   moment the reload ends. Holding fire still keeps shooting after the reload.
 - **Selling a floor item never sells your gun by mistake.** If the item you were asked about rolls away before the
