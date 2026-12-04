@@ -1447,17 +1447,21 @@ bool Vendor_ClientCommand(edict_t *ent, const char *cmd)
 // Ammo magnet
 //==========================================================================
 
-// q2rpg: ammo the player has room for comes to them, like cash. Ammo dropped by monsters and chests
-// flies over once it can be picked up (in sight, within AMMO_MAGNET_RANGE). Ammo placed in the map
-// never moves: it's taken from AMMO_GRAB_RANGE instead, so a co-op box shared by everyone doesn't
-// slide away from the other players, and a mapper's targets on pickup still fire (Touch_Item).
+// q2rpg: ammo the player has room for comes to them, like cash: in sight and within AMMO_MAGNET_RANGE
+// (cash's range and speed), dropped or placed in the map, it flies over and is taken (Touch_Item, so a
+// mapper's targets on pickup still fire). Unlike cash there's no recall from afar after a while. In
+// instanced co-op a map box is shared by everyone: it doesn't fly (it would slide away from the other
+// players) and is taken from AMMO_GRAB_RANGE instead.
 // The scan runs from each player a few times a second: the cost follows the players, not the items.
-constexpr float AMMO_MAGNET_RANGE = 256.f;
-constexpr float AMMO_GRAB_RANGE = 96.f;  // map-placed ammo is taken this close
-constexpr float AMMO_TAKE_RANGE = 40.f;  // flying ammo is taken this close (under a frame of flight)
-constexpr float AMMO_FLY_SPEED = 600.f;
+constexpr float AMMO_MAGNET_RANGE = 300.f;                  // as cash (CASH_MAGNET_RANGE)
+constexpr float AMMO_GRAB_RANGE = 96.f;                     // shared co-op ammo is taken this close
+constexpr float AMMO_TAKE_RANGE = 80.f;                     // flying ammo is taken this close (one think of flight, as cash)
+constexpr float AMMO_FLY_SPEED = 700.f;                     // as cash (CASH_FLY_SPEED)
 constexpr float AMMO_LOSE_RANGE = AMMO_MAGNET_RANGE * 1.5f; // flying ammo drops if the player gets this far
 constexpr gtime_t AMMO_SCAN_INTERVAL = 100_ms;
+// flying ammo steers this often: a noclip entity doesn't move on a frame it thinks (SV_Physics_Noclip), so
+// thinking every frame would hold it in place
+constexpr gtime_t AMMO_FLY_THINK = 100_ms;
 
 // room for more of it (the stock pickup refuses ammo you're full of; it would sit at your feet)
 static bool Ammo_HasRoom(const edict_t *item, const edict_t *player)
@@ -1484,11 +1488,9 @@ static bool Ammo_Magnetic(const edict_t *item, const edict_t *player)
 	return Ammo_HasRoom(item, player);
 }
 
-// only drops fly: a map item never moves, and in instanced co-op a shared drop stays put for the others
+// everything flies but, in instanced co-op, ammo shared by everyone (it stays put for the others)
 static bool Ammo_CanFly(const edict_t *item)
 {
-	if (!item->spawnflags.has(SPAWNFLAG_ITEM_DROPPED))
-		return false;
 	if (coop->integer && P_UseCoopInstancedItems() && !(item->svflags & SVF_INSTANCED))
 		return false;
 	return true;
@@ -1537,7 +1539,7 @@ THINK(ammo_fly_think)(edict_t *self)->void
 	}
 
 	self->velocity = to.normalized() * AMMO_FLY_SPEED;
-	self->nextthink = level.time + FRAME_TIME_MS;
+	self->nextthink = level.time + AMMO_FLY_THINK;
 }
 
 void Vendor_AmmoMagnet(edict_t *player)
@@ -1560,7 +1562,7 @@ void Vendor_AmmoMagnet(edict_t *player)
 
 		if (Ammo_CanFly(item))
 		{
-			OT2_RemoveBody(item); // q2rpg: OpenTech2: out of the physics world while it flies
+			OT2_RemoveBody(item);             // q2rpg: OpenTech2: out of the physics world while it flies
 			item->movetype = MOVETYPE_NOCLIP; // straight line, out of pits and over ledges
 			item->avelocity = {};
 			item->enemy = player;

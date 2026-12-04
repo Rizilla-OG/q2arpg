@@ -2,9 +2,9 @@
 
 ## Unreleased (next update)
 
-- **Ammo magnet.** Ammo you have room for comes to you like cash: dropped ammo in sight within 256 units flies
-  over, and ammo placed in the map is taken from 96 units away (it doesn't move, so co-op partners still find it).
-  Ammo you're full of stays on the floor. Not in deathmatch.
+- **Ammo magnet.** Ammo you have room for comes to you like cash: any ammo in sight within 300 units, dropped or
+  placed in the map, flies over. Ammo you're full of stays on the floor, and unlike cash it never flies to you
+  from far away. In co-op, ammo shared by everyone stays put and is taken from 96 units away. Not in deathmatch.
 
 ### On OpenTech2
 
