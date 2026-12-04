@@ -1295,6 +1295,8 @@ bool Loot_TryReload(edict_t *ent)
 		return false;
 
 	cl->loot_reloading = true;
+	cl->weapon_fire_buffered = false; // q2rpg: the click that started the reload is spent
+	cl->loot_pistol_click_buffered = false;
 	cl->loot_reload_start = level.time;
 	cl->loot_reload_end = level.time + gtime_t::from_sec(gun->reload_time * Skill_ReloadMult(ent) / Loot_UpgradeMult(ent, LOOT_UPGRADE_RELOAD, 0.05f) /
 	                                                     Prof_Mult(ent, gun->archetype)); // q2rpg: proficiency
@@ -1320,6 +1322,8 @@ static void Loot_FinishReload(edict_t *ent, loot_weapon_t &gun)
 	// q2rpg: the trigger pull that ran into the reload is spent: let go and pull again to fire
 	cl->loot_trigger_held = true;
 	cl->latched_buttons &= ~BUTTON_ATTACK;
+	cl->weapon_fire_buffered = false; // the click that found the magazine empty
+	cl->loot_pistol_click_buffered = false;
 	gi.sound(ent, CHAN_AUTO, gi.soundindex("misc/w_pkup.wav"), 1, ATTN_NORM, 0);
 }
 
