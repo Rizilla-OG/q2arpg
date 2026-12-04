@@ -2915,6 +2915,27 @@ void Loot_OnItemSpawned(edict_t *ent)
 	if (arch == LOOT_ARCH_COUNT)
 		return;
 
+	// q2rpg: a gun the map ties to an objective or a secret (it has targets) is a top roll:
+	// Legendary (Mythic in NG+), the best of several rolls, so taking it always pays off
+	if (ent->target)
+	{
+		constexpr int32_t OBJECTIVE_GUN_ROLLS = 32;
+		const loot_rarity_t top = game.loot_ngplus > 0 ? LOOT_RARITY_MYTHIC : LOOT_RARITY_LEGENDARY;
+		auto power = [](const loot_weapon_t &gun)
+		{ return gun.dmg_mult * gun.rate_mult * (1.f + 0.1f * gun.pellets_bonus); };
+
+		ent->loot = Loot_Roll(arch, top, (uint32_t)mt_rand());
+		for (int32_t i = 1; i < OBJECTIVE_GUN_ROLLS; i++)
+		{
+			const loot_weapon_t roll = Loot_Roll(arch, top, (uint32_t)mt_rand());
+			if (power(roll) > power(ent->loot))
+				ent->loot = roll;
+		}
+		Loot_SetLevel(ent->loot, Loot_ZoneLevel());
+		Loot_ApplyVisuals(ent);
+		return;
+	}
+
 	loot_rarity_t rarity = std::max(Loot_RollRarity(0.f), loot_archs[arch].min_rarity);
 	ent->loot = Loot_Roll(arch, rarity, (uint32_t)mt_rand());
 	Loot_SetLevel(ent->loot, Loot_ZoneLevel());

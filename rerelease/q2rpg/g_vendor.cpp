@@ -1361,6 +1361,8 @@ static void Vendor_Sell(edict_t *ent)
 
 	if (floor)
 	{
+		if (floor->target)
+			G_UseTargets(floor, ent); // q2rpg: placed loot fires its targets (objectives, secrets) like a pickup
 		G_FreeEdict(floor);
 		cl->loot_touch_ent = nullptr;
 		cl->loot_card_sent = nullptr;
