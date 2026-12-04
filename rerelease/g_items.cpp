@@ -1092,6 +1092,7 @@ edict_t *Drop_Item(edict_t *ent, gitem_t *item)
 	if (coop->integer && P_UseCoopInstancedItems())
 		dropped->svflags |= SVF_INSTANCED;
 
+	OT2_MakeStockDrop(dropped); // q2rpg: OpenTech2: it tumbles out
 	gi.linkentity(dropped);
 	return dropped;
 }
@@ -1206,7 +1207,7 @@ THINK(droptofloor) (edict_t *ent) -> void
 	}
 
 	Loot_OnItemSpawned(ent); // q2rpg: map weapons become rolled guns
-	OT2_MakeMapItemRigid(ent); // q2rpg: OpenTech2: map ammo and guns lie as rigid bodies
+	OT2_MakeMapItemRigid(ent); // q2rpg: OpenTech2: map items lie as rigid bodies
 
 	ent->watertype = gi.pointcontents(ent->s.origin);
 	gi.linkentity(ent);

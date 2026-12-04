@@ -8,9 +8,13 @@
 
 ### On OpenTech2
 
-- **Map ammo and guns are physical.** In single player and co-op, ammo and guns placed in the map lie as rigid
-  bodies: explosions throw them and bullets shove them (and any loose loot or gibs they pass through). Items the
-  mapper hangs in the air, hides, links to a trigger or sets on a lift stay put. `g_physics_items 0` turns it off.
+- **Map items are physical.** In single player and co-op, everything placed in the map (ammo, guns, health,
+  armour, powerups and keys) lies as a rigid body: explosions throw it and bullets shove it (and any loose loot or
+  gibs they pass through). Items the mapper hangs in the air, hides, links to a trigger or sets on a lift stay put.
+  Items thrown out the stock way (the drop key, some monsters' drops) tumble out too. `g_physics_items 0` turns
+  it off.
+- **Exploding barrels are physical.** Barrels are rigid bodies: walk into one to shove it, and blasts and shots
+  knock it over and send it rolling. Barrels the mapper set to never move stay put.
 
 ## 0.9.15
 

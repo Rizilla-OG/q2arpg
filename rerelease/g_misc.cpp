@@ -1112,6 +1112,9 @@ TOUCH(barrel_touch) (edict_t *self, edict_t *other, const trace_t &tr, bool othe
 	float  ratio;
 	vec3_t v;
 
+	if (OT2_PropTouch(self, other)) // q2rpg: OpenTech2: a barrel body is shoved, not walked
+		return;
+
 	if ((!other->groundentity) || (other->groundentity == self))
 		return;
 	else if (!other_touching_self)
@@ -1188,6 +1191,8 @@ THINK(barrel_think) (edict_t *self) -> void
 THINK(barrel_start) (edict_t *self) -> void
 {
 	M_droptofloor(self);
+	if (!self->spawnflags.has(1_spawnflag)) // q2rpg: OpenTech2: a rigid body (not a no_move barrel)
+		OT2_MakeRigidProp(self, 0.2f);
 	self->think = barrel_think;
 	self->nextthink = level.time + FRAME_TIME_S;
 }

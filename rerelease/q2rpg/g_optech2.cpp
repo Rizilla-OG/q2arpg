@@ -118,15 +118,15 @@ OT2_EXPORT void *OPtech2_GetExtension(const char *name)
 }
 
 static cvar_t *g_corpse_dissolve;
-static cvar_t *g_physics_items; // q2rpg: map ammo and guns are rigid bodies, and shots push bodies
+static cvar_t *g_physics_items; // q2rpg: map items are rigid bodies, and shots push bodies
 
 void OT2_InitCvars()
 {
 	g_physics = gi.cvar("g_physics", "1", CVAR_ARCHIVE);
 	// q2rpg: corpses dissolve a few seconds after death (OpenTech2's effect shaders), then go away
 	g_corpse_dissolve = gi.cvar("g_corpse_dissolve", "1", CVAR_ARCHIVE);
-	// q2rpg: ammo and guns placed in the map lie as rigid bodies (explosions and shots knock them about),
-	// and bullets push every loose body they pass through; 0 leaves map items stock
+	// q2rpg: items placed in the map and stock drops lie as rigid bodies (explosions and shots knock them
+	// about), and bullets push every loose body they pass through; 0 leaves them stock
 	g_physics_items = gi.cvar("g_physics_items", "1", CVAR_ARCHIVE);
 }
 
@@ -181,6 +181,7 @@ static bool OT2_AddBody(edict_t *ent, const vec3_t &half, const vec3_t &offset, 
 	ent->loot_phys_body = body;
 	ent->loot_phys_offset = offset;
 	ent->loot_phys_half = half;
+	ent->loot_phys_solid = false;
 	ent->movetype = MOVETYPE_PHYSICS;
 	return true;
 }
@@ -240,11 +241,35 @@ bool OT2_RunRigid(edict_t *ent)
 		// q2rpg: its body is gone (a save was loaded, physics turned off): a new one where it
 		// lies, else the stock toss
 		ent->loot_phys_body = 0;
-		ent->loot_phys_offset = {};
 		ent->velocity = {};
 		ent->avelocity = {};
 
-		if (!OT2_MakeRigid(ent, 4.f, 20.f, 0.2f))
+		if (ent->solid == SOLID_BBOX) // q2rpg: a solid prop (a barrel): its box from its bbox
+		{
+			if (ent->loot_phys_solid)
+			{
+				ent->mins = ent->loot_phys_offset - ent->loot_phys_half;
+				ent->maxs = ent->loot_phys_offset + ent->loot_phys_half;
+			}
+
+			if (!OT2_MakeRigidProp(ent, 0.2f))
+			{
+				ent->movetype = (ent->svflags & SVF_DEADMONSTER) ? MOVETYPE_TOSS : MOVETYPE_STEP;
+				ent->s.angles[PITCH] = ent->s.angles[ROLL] = 0;
+				gi.linkentity(ent);
+			}
+
+			return true;
+		}
+
+		ent->loot_phys_offset = {};
+
+		if (ent->item) // q2rpg: an item: its model's box again, where it lies
+			OT2_MakeRigidDrop(ent, ent->loot.valid, true);
+		else
+			OT2_MakeRigid(ent, 4.f, 20.f, 0.2f);
+
+		if (!ent->loot_phys_body)
 			ent->movetype = MOVETYPE_TOSS;
 
 		return true;
@@ -253,6 +278,26 @@ bool OT2_RunRigid(edict_t *ent)
 	// q2rpg: the origin, from the body's middle
 	const vec3_t offset = OT2_Rotate(ent->s.angles, ent->loot_phys_offset);
 	ent->s.origin = middle - offset;
+
+	// q2rpg: a solid prop (a barrel): its bbox fits the turned box (players, monsters and
+	// shots collide with boxes that don't turn)
+	if (ent->loot_phys_solid && !asleep)
+	{
+		for (int32_t i = 0; i < 3; i++)
+		{
+			float reach = 0.f;
+
+			for (int32_t axis = 0; axis < 3; axis++)
+			{
+				vec3_t side{};
+				side[axis] = ent->loot_phys_half[axis];
+				reach += fabsf(OT2_Rotate(ent->s.angles, side)[i]);
+			}
+
+			ent->mins[i] = offset[i] - reach;
+			ent->maxs[i] = offset[i] + reach;
+		}
+	}
 
 	// q2rpg: a pickup's touch box covers the whole item as it lies (a long gun flat on the floor sticks
 	// out of the stock 30 unit box) plus a step's margin, centred on the model as drawn, and reaches
@@ -291,6 +336,73 @@ bool OT2_RunRigid(edict_t *ent)
 	if (!asleep)
 		gi.linkentity(ent);
 
+	return true;
+}
+
+// q2rpg: a solid prop (an exploding barrel): a body the size of its mins/maxs, whose middle may be off
+// its origin (a barrel's origin is at its foot). Players and monsters collide with its bbox, which grows to fit
+// the box as it turns. Its mass is ent->mass.
+bool OT2_MakeRigidProp(edict_t *ent, float bounce)
+{
+	if (!ent || !OT2_HasPhysics())
+		return false;
+
+	const vec3_t half = (ent->maxs - ent->mins) * 0.5f;
+	const vec3_t offset = (ent->maxs + ent->mins) * 0.5f;
+	if (half[0] < 1.f || half[1] < 1.f || half[2] < 0.5f)
+		return false;
+
+	if (!OT2_AddBody(ent, half, offset, ent->mass > 0 ? (float)ent->mass : 100.f, bounce))
+		return false;
+
+	ent->loot_phys_solid = true;
+	return true;
+}
+
+// q2rpg: a player or monster walking into a prop shoves it the way they go, at their speed scaled down by its
+// weight (a barrel, 50, goes at a player's pace). True when the prop is a body (the stock push is skipped).
+bool OT2_PropTouch(edict_t *self, edict_t *other)
+{
+	if (!self || self->movetype != MOVETYPE_PHYSICS || !self->loot_phys_body)
+		return false;
+	if (!other || !(other->client || (other->svflags & SVF_MONSTER)) || !ot2_import->PhysGetState)
+		return true;
+
+	// the way from them to it, flat
+	vec3_t direction = self->s.origin - other->s.origin;
+	direction[2] = 0;
+	if (direction.normalize() < 0.001f)
+		return true;
+
+	// they must be going towards it. Quake's movement has already stopped a player against it (their speed
+	// into it is 0 by now), so a player facing it pushes at walking pace
+	float wanted = other->velocity.dot(direction);
+	if (other->client)
+	{
+		vec3_t forward;
+		AngleVectors(other->client->v_angle, forward, nullptr, nullptr);
+		forward[2] = 0;
+		if (forward.normalized().dot(direction) < 0.3f)
+			return true;
+		wanted = std::max(wanted, 160.f);
+	}
+	else if (wanted < 20.f)
+		return true;
+
+	const float mass = self->mass > 0 ? (float)self->mass : 100.f;
+	wanted *= std::min(1.f, (other->mass > 0 ? (float)other->mass : 200.f) / mass);
+
+	// only what it lacks of that speed: touches come every frame
+	vec3_t middle, angles, speed_now;
+	int32_t asleep = 0;
+	if (!ot2_import->PhysGetState(self->loot_phys_body, &middle[0], &angles[0], &speed_now[0], &asleep))
+		return true;
+	const float along = speed_now.dot(direction);
+	if (along >= wanted)
+		return true;
+
+	// OT2_Push's speed is for a body of mass 20: scale it up for this one
+	OT2_Push(self, OT2_Middle(self), direction, (wanted - along) * mass / 20.f);
 	return true;
 }
 
@@ -337,15 +449,15 @@ void OT2_MakeRigidDrop(edict_t *drop, bool gun, bool still)
 		drop->avelocity = {};
 }
 
-// q2rpg: map-placed ammo and guns (single player and co-op) become rigid bodies at rest where droptofloor put
-// them, like placed loot: explosions (OT2_RadialPush) and shots (OT2_ShotPush) knock them about. Left stock:
+// q2rpg: map-placed items (single player and co-op: ammo, guns, health, armour, powerups, keys) become rigid
+// bodies at rest where droptofloor put them, like placed loot: explosions (OT2_RadialPush) and shots (OT2_ShotPush) knock them about. Left stock:
 // deathmatch (items respawn at their spot), items the mapper hangs in the air (no_drop), shows (no_touch),
 // hides (trigger_spawn) or links (team, targetname), and items resting on a door, lift or train.
 void OT2_MakeMapItemRigid(edict_t *ent)
 {
 	if (deathmatch->integer || !ent || !ent->inuse || !ent->item || !OT2_HasPhysics() || !g_physics_items->integer)
 		return;
-	if (!(ent->item->flags & IF_AMMO) && !ent->loot.valid)
+	if (ent->item->flags & IF_TECH) // CTF techs keep their own movement (their return rules expect it)
 		return;
 	if (ent->spawnflags.has(SPAWNFLAG_ITEM_NO_DROP | SPAWNFLAG_ITEM_NO_TOUCH | SPAWNFLAG_ITEM_TRIGGER_SPAWN))
 		return;
@@ -358,6 +470,16 @@ void OT2_MakeMapItemRigid(edict_t *ent)
 		return; // on a mover: a body wouldn't ride it
 
 	OT2_MakeRigidDrop(ent, ent->loot.valid, true);
+}
+
+// q2rpg: an item thrown out by Drop_Item (a player's drop, a monster's stock drop) tumbles out as a body
+// (g_physics_items). Loot has its own drops (Loot_SpawnDrop and the rest).
+void OT2_MakeStockDrop(edict_t *drop)
+{
+	if (!drop || !drop->item || !OT2_HasPhysics() || !g_physics_items->integer || (drop->item->flags & IF_TECH))
+		return;
+
+	OT2_MakeRigidDrop(drop, drop->loot.valid, false);
 }
 
 // q2rpg: a bullet from start to end shoves every loose rigid body it passes through (loot, ammo, gibs lying
