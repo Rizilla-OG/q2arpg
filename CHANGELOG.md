@@ -2,12 +2,16 @@
 
 ## Unreleased (next update)
 
+## 0.9.16
+
 - **Ammo magnet.** Ammo you have room for comes to you like cash: any ammo in sight within 300 units, dropped or
   placed in the map, flies over. Ammo you're full of stays on the floor, and unlike cash it never flies to you
   from far away. In co-op, ammo shared by everyone stays put and is taken from 96 units away. Not in deathmatch.
 
 ### On OpenTech2
 
+- **Played on OpenTech2 M3.5** (it comes in the download): TAA, AMD FSR 3 upscaling and frame generation, render
+  scale up to 2x, and a new fsr 3 video preset.
 - **Map items are physical.** In single player and co-op, everything placed in the map (ammo, guns, health,
   armour, powerups and keys) lies as a rigid body: explosions throw it and bullets shove it (and any loose loot or
   gibs they pass through). Items the mapper hangs in the air, hides, links to a trigger or sets on a lift stay put.
