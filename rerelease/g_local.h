@@ -2990,7 +2990,6 @@ struct gclient_t
 
 	// q2rpg: transient loot state (not saved)
 	bool loot_reloading;
-	bool loot_trigger_held; // q2rpg: attack ignored until released (the pull that ran into a reload)
 	gtime_t loot_reload_start, loot_reload_end;
 	gtime_t loot_proc_glow_end; // gun glows in the element color after a proc
 	loot_element_t loot_proc_glow_element;

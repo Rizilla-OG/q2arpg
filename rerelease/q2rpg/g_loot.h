@@ -33,7 +33,6 @@ bool Loot_CanFire(edict_t *ent);
 bool Loot_ConsumeAmmo(edict_t *ent, int32_t quantity);
 bool Loot_TryReload(edict_t *ent);
 bool Loot_IsReloading(edict_t *ent);
-void Loot_HoldTrigger(edict_t *ent);
 float Loot_DamageMult(edict_t *ent);
 float Loot_RateMult(edict_t *ent);
 float Loot_RecoilMult(edict_t *ent);

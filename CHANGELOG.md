@@ -2,8 +2,8 @@
 
 ## Unreleased (next update)
 
-- **No surprise shot after a reload.** Holding fire when your magazine runs dry no longer fires the moment the
-  reload ends: let go and pull again.
+- **No surprise shot after a reload.** A click on an empty magazine just reloads; it no longer fires a shot the
+  moment the reload ends. Holding fire still keeps shooting after the reload.
 - **Selling a floor item never sells your gun by mistake.** If the item you were asked about rolls away before the
   second press, nothing is sold ("Out of reach"). Items stay in reach for taking and selling a little way out after
   they roll or get shoved off you, as long as you can see them.

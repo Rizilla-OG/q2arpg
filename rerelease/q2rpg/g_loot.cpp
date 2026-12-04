@@ -1263,21 +1263,6 @@ bool Loot_IsReloading(edict_t *ent)
 	return ent->client && ent->client->loot_reloading;
 }
 
-// q2rpg: after a reload, attack stays off until the button is let go
-void Loot_HoldTrigger(edict_t *ent)
-{
-	gclient_t *cl = ent->client;
-	if (!cl->loot_trigger_held)
-		return;
-	if (!(cl->buttons & BUTTON_ATTACK))
-	{
-		cl->loot_trigger_held = false;
-		return;
-	}
-	cl->buttons &= ~BUTTON_ATTACK;
-	cl->latched_buttons &= ~BUTTON_ATTACK;
-}
-
 bool Loot_TryReload(edict_t *ent)
 {
 	gclient_t *cl = ent->client;
@@ -1319,8 +1304,7 @@ static void Loot_FinishReload(edict_t *ent, loot_weapon_t &gun)
 
 	gun.mag_ammo += take;
 	cl->loot_reloading = false;
-	// q2rpg: the trigger pull that ran into the reload is spent: let go and pull again to fire
-	cl->loot_trigger_held = true;
+	// q2rpg: a click that ran into the reload is spent; holding fire keeps firing
 	cl->latched_buttons &= ~BUTTON_ATTACK;
 	cl->weapon_fire_buffered = false; // the click that found the magazine empty
 	cl->loot_pistol_click_buffered = false;
