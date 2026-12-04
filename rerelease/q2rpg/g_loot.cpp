@@ -1263,6 +1263,21 @@ bool Loot_IsReloading(edict_t *ent)
 	return ent->client && ent->client->loot_reloading;
 }
 
+// q2rpg: after a reload, attack stays off until the button is let go
+void Loot_HoldTrigger(edict_t *ent)
+{
+	gclient_t *cl = ent->client;
+	if (!cl->loot_trigger_held)
+		return;
+	if (!(cl->buttons & BUTTON_ATTACK))
+	{
+		cl->loot_trigger_held = false;
+		return;
+	}
+	cl->buttons &= ~BUTTON_ATTACK;
+	cl->latched_buttons &= ~BUTTON_ATTACK;
+}
+
 bool Loot_TryReload(edict_t *ent)
 {
 	gclient_t *cl = ent->client;
@@ -1302,6 +1317,9 @@ static void Loot_FinishReload(edict_t *ent, loot_weapon_t &gun)
 
 	gun.mag_ammo += take;
 	cl->loot_reloading = false;
+	// q2rpg: the trigger pull that ran into the reload is spent: let go and pull again to fire
+	cl->loot_trigger_held = true;
+	cl->latched_buttons &= ~BUTTON_ATTACK;
 	gi.sound(ent, CHAN_AUTO, gi.soundindex("misc/w_pkup.wav"), 1, ATTN_NORM, 0);
 }
 
@@ -2947,7 +2965,19 @@ edict_t *Loot_TouchTarget(edict_t *ent)
 	edict_t *t = cl->loot_touch_ent;
 
 	// touch_time > level.time means it is left over from a previous map
-	if (!t || !t->inuse || !Loot_IsLootItem(t) || cl->loot_touch_time > level.time || level.time - cl->loot_touch_time > 200_ms)
+	if (!t || !t->inuse || !Loot_IsLootItem(t) || cl->loot_touch_time > level.time)
+		return nullptr;
+
+	if (level.time - cl->loot_touch_time <= 200_ms)
+		return t;
+
+	// q2rpg: an item that rolled or was shoved off you stays in reach a little way out, in sight
+	constexpr float LOOT_REACH = 72.f;
+	const vec3_t item_middle = t->s.origin + (t->mins + t->maxs) * 0.5f;
+	const vec3_t eye = ent->s.origin + vec3_t{0, 0, (float)ent->viewheight};
+	if ((item_middle - ent->s.origin).length() > LOOT_REACH + ent->maxs[0])
+		return nullptr;
+	if (gi.traceline(eye, item_middle, ent, MASK_SOLID).fraction < 1.0f)
 		return nullptr;
 
 	return t;

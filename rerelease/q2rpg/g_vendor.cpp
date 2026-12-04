@@ -1322,6 +1322,15 @@ static void Vendor_Sell(edict_t *ent)
 	}
 	else
 	{
+		// q2rpg: the floor item asked about moved out of reach: never fall through to the held gun
+		if (cl->loot_sell_confirm_id > 0 && level.time <= cl->loot_sell_confirm_time)
+		{
+			cl->loot_sell_confirm_id = 0;
+			cl->loot_sell_confirm_time = 0_ms;
+			gi.Center_Print(ent, "Out of reach: nothing sold");
+			return;
+		}
+
 		const int32_t slot = cl->pers.loot_active_slot;
 		if (slot < 0 || slot >= LOOT_NUM_SLOTS || !Loot_Active(ent))
 			return;

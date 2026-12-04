@@ -2,6 +2,12 @@
 
 ## Unreleased (next update)
 
+- **No surprise shot after a reload.** Holding fire when your magazine runs dry no longer fires the moment the
+  reload ends: let go and pull again.
+- **Selling a floor item never sells your gun by mistake.** If the item you were asked about rolls away before the
+  second press, nothing is sold ("Out of reach"). Items stay in reach for taking and selling a little way out after
+  they roll or get shoved off you, as long as you can see them.
+
 ## 0.9.16
 
 - **Ammo magnet.** Ammo you have room for comes to you like cash: any ammo in sight within 300 units, dropped or

@@ -3194,6 +3194,7 @@ void ClientThink(edict_t *ent, usercmd_t *ucmd)
 	client->oldbuttons = client->buttons;
 	client->buttons = ucmd->buttons;
 	client->latched_buttons |= client->buttons & ~client->oldbuttons;
+	Loot_HoldTrigger(ent); // q2rpg: a trigger pull a reload ate doesn't fire after it
 	client->cmd = *ucmd;
 
 	if ((ucmd->buttons & BUTTON_CROUCH) && pm_config.n64_physics)
