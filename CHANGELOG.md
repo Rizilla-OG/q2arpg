@@ -2,6 +2,8 @@
 
 ## Unreleased (next update)
 
+## 0.9.17 "No Refunds" (hotfix)
+
 - **Selling a map's weapon counts like picking it up.** Selling a gun the map places for an objective or a secret
   (the Super Shotgun in Lost Station and in Installation) now completes that objective or counts that secret,
   as taking or stashing it does. Thanks NeonKnightOA.
